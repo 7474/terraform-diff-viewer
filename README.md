@@ -4,18 +4,18 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 
 ## CLI
 
-Node.js 18以降が必要です。ソースから利用する場合:
+Node.js 18以降が必要です。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
 
 ```sh
-npm ci
-npm run build
 terraform plan -out=tfplan
-terraform show -json tfplan | node src/cli.js --format interactive -o plan.html
-terraform show -json tfplan | node src/cli.js --format markdown -o plan.md
-terraform show -json tfplan | node src/cli.js --format markdown-html -o plan.md
-terraform show -json tfplan | node src/cli.js --format static -o plan-fragment.html
-terraform plan -no-color | node src/cli.js --format markdown -o plan.md
+terraform show -json tfplan | npx terraform-diff-viewer --format interactive -o plan.html
+terraform show -json tfplan | npx terraform-diff-viewer --format markdown -o plan.md
+terraform show -json tfplan | npx terraform-diff-viewer --format markdown-html -o plan.md
+terraform show -json tfplan | npx terraform-diff-viewer --format static -o plan-fragment.html
+terraform plan -no-color | npx terraform-diff-viewer --format markdown -o plan.md
 ```
+
+プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。ソースから利用する場合は `npm ci && npm run build` の後、`npx terraform-diff-viewer` の代わりに `node src/cli.js` を使います。
 
 | 形式 | 用途 |
 |---|---|
@@ -48,7 +48,7 @@ CIのログに残った `terraform plan` の出力など、JSONプランが手�
 ```sh
 terraform show -json tfplan > plan.json
 terraform apply -json tfplan > apply.jsonl
-node src/cli.js --plan plan.json -o apply.html apply.jsonl
+npx terraform-diff-viewer --plan plan.json -o apply.html apply.jsonl
 ```
 
 - 対応する出力
@@ -93,6 +93,10 @@ node src/cli.js --plan plan.json -o apply.html apply.jsonl
   - 出力値の変更（`output_changes`）と、Terraform外で行われた変更（`resource_drift`）
 
 ## React
+
+```sh
+npm install terraform-diff-viewer react react-dom
+```
 
 ```js
 import React from "react";
@@ -173,3 +177,16 @@ GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします�
 作成、変更、削除、置換、インポート、移動（`moved`）、除外（Terraformの `forget`）、読み取りをリソース単位で集計します。置換は作成・削除と置換のそれぞれに、インポートや移動を伴う変更はそれぞれの操作に計上されます。変更のないリソースはインポートと移動を除き表示しません。
 
 Terraformの `before_sensitive` / `after_sensitive` でマークされた値は、生成HTMLや表示に含めず `(sensitive value)` と表示します。`after_unknown` の値は `(known after apply)` と表示します。ただしTerraformが機密とマークしない値はそのまま表示されるため、HTMLを共有する前に必ず内容を確認してください。JSONプランやプランファイル自体にも機密情報が含まれる可能性があります。
+
+## リリース
+
+`v<package.jsonのversion>` のタグでGitHubのリリースを公開すると、[.github/workflows/publish.yml](.github/workflows/publish.yml) がテストの後にnpmへ公開します。npmへの認証は[trusted publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で、npmのトークンは保存しません。この方法で公開した版にはprovenance（どのワークフローでビルドしたかの証明）が自動で付きます。
+
+- リリース手順
+  - `npm version <major|minor|patch>` でversionを上げてpushする
+  - そのタグ（例: `v1.0.1`）でGitHubのリリースを作成・公開する
+- 初回の設定
+  - trusted publishingはnpmに存在するパッケージにしか設定できないため、最初の版はメンテナが手元で公開する（`npm login` の後に `npm publish`）。この版にはprovenanceが付かない
+  - npmjs.comのパッケージ設定の **Trusted Publisher** でGitHub Actionsを選び、Organization or user `7474`、Repository `terraform-diff-viewer`、Workflow filename `publish.yml`、Environment `npm` を登録する
+  - 公開はGitHub Actionsの `npm` 環境で動くため、リポジトリ設定の **Environments** で承認者などの保護ルールを付けられる
+
