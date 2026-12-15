@@ -1,106 +1,4106 @@
 {
   "format_version": "1.2",
-  "terraform_version": "1.9.0",
-  "resource_changes": [
+  "terraform_version": "1.17.3",
+  "variables": {
+    "app_image_tag": {
+      "value": "v1.42.0"
+    },
+    "environment": {
+      "value": "prod"
+    }
+  },
+  "planned_values": {
+    "outputs": {
+      "alb_dns_name": {
+        "sensitive": false,
+        "type": "string",
+        "value": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com"
+      },
+      "assets_bucket_arn": {
+        "sensitive": false
+      },
+      "bastion_public_ip": {
+        "sensitive": false
+      },
+      "database_url": {
+        "sensitive": true,
+        "type": "string",
+        "value": "postgres://shop_admin:new@shop-prod:5432/shop"
+      },
+      "worker_instance_ids": {
+        "sensitive": false,
+        "type": [
+          "tuple",
+          [
+            "string",
+            "string"
+          ]
+        ],
+        "value": [
+          "i-0d1e2f3a4b5c60701",
+          "i-0d1e2f3a4b5c60702"
+        ]
+      }
+    },
+    "root_module": {
+      "resources": [
+        {
+          "address": "aws_cloudfront_function.rewrite",
+          "mode": "managed",
+          "type": "aws_cloudfront_function",
+          "name": "rewrite",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn": "arn:aws:cloudfront::123456789012:function/shop-rewrite",
+            "code": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n\n  if (request.headers.host && request.headers.host.value === 'shop.example.com') {\n    return {\n      statusCode: 301,\n      statusDescription: 'Moved Permanently',\n      headers: { location: { value: 'https://www.shop.example.com' + uri } },\n    };\n  }\n\n  if (uri.endsWith('/')) {\n    request.uri += 'index.html';\n  } else if (!uri.includes('.')) {\n    request.uri += '/index.html';\n  }\n\n  return request;\n}\n",
+            "comment": "Rewrite directory requests to index.html",
+            "id": "shop-rewrite",
+            "key_value_store_associations": [],
+            "name": "shop-rewrite",
+            "publish": true,
+            "runtime": "cloudfront-js-2.0",
+            "status": "UNPUBLISHED"
+          },
+          "sensitive_values": {
+            "key_value_store_associations": []
+          }
+        },
+        {
+          "address": "aws_db_instance.main",
+          "mode": "managed",
+          "type": "aws_db_instance",
+          "name": "main",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "address": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com",
+            "allocated_storage": 100,
+            "allow_major_version_upgrade": null,
+            "apply_immediately": false,
+            "arn": "arn:aws:rds:ap-northeast-1:123456789012:db:shop-prod",
+            "auto_minor_version_upgrade": true,
+            "availability_zone": "ap-northeast-1a",
+            "backup_retention_period": 14,
+            "backup_target": "region",
+            "backup_window": "18:00-18:30",
+            "ca_cert_identifier": "rds-ca-rsa2048-g1",
+            "copy_tags_to_snapshot": true,
+            "db_name": "shop",
+            "db_subnet_group_name": "shop-prod",
+            "deletion_protection": true,
+            "enabled_cloudwatch_logs_exports": [
+              "postgresql"
+            ],
+            "endpoint": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com:5432",
+            "engine": "postgres",
+            "engine_version": "16.9",
+            "final_snapshot_identifier": "shop-prod-final",
+            "hosted_zone_id": "Z24O6O9L7SGTNB",
+            "iam_database_authentication_enabled": false,
+            "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXY",
+            "identifier": "shop-prod",
+            "instance_class": "db.r7g.large",
+            "iops": 3000,
+            "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+            "maintenance_window": "sun:19:00-sun:19:30",
+            "max_allocated_storage": 500,
+            "monitoring_interval": 60,
+            "multi_az": true,
+            "parameter_group_name": "shop-prod-postgres16",
+            "password": "new-password-not-shown",
+            "performance_insights_enabled": true,
+            "port": 5432,
+            "publicly_accessible": false,
+            "region": "ap-northeast-1",
+            "skip_final_snapshot": false,
+            "storage_encrypted": true,
+            "storage_type": "gp3",
+            "tags": {
+              "Name": "shop-prod"
+            },
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop",
+              "Name": "shop-prod"
+            },
+            "username": "shop_admin",
+            "vpc_security_group_ids": [
+              "sg-0db1db2db3db4db5d"
+            ]
+          },
+          "sensitive_values": {
+            "enabled_cloudwatch_logs_exports": [
+              null
+            ],
+            "tags": {},
+            "tags_all": {},
+            "vpc_security_group_ids": [
+              null
+            ]
+          }
+        },
+        {
+          "address": "aws_ecs_service.app",
+          "mode": "managed",
+          "type": "aws_ecs_service",
+          "name": "app",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "alarms": [],
+            "availability_zone_rebalancing": "ENABLED",
+            "capacity_provider_strategy": [],
+            "cluster": "arn:aws:ecs:ap-northeast-1:123456789012:cluster/shop-prod",
+            "deployment_circuit_breaker": [
+              {
+                "enable": true,
+                "rollback": true
+              }
+            ],
+            "deployment_controller": [
+              {
+                "type": "ECS"
+              }
+            ],
+            "deployment_maximum_percent": 200,
+            "deployment_minimum_healthy_percent": 100,
+            "desired_count": 3,
+            "enable_ecs_managed_tags": true,
+            "enable_execute_command": false,
+            "force_new_deployment": null,
+            "health_check_grace_period_seconds": 60,
+            "iam_role": "/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS",
+            "id": "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app",
+            "launch_type": "FARGATE",
+            "load_balancer": [
+              {
+                "container_name": "app",
+                "container_port": 3000,
+                "elb_name": ""
+              }
+            ],
+            "name": "shop-app",
+            "network_configuration": [
+              {
+                "assign_public_ip": false,
+                "security_groups": [
+                  "sg-0aa1bb2cc3dd4ee5f"
+                ],
+                "subnets": [
+                  "subnet-0aa11bb22cc33dd44",
+                  "subnet-0bb22cc33dd44ee55",
+                  "subnet-0cc33dd44ee55ff66"
+                ]
+              }
+            ],
+            "platform_version": "LATEST",
+            "propagate_tags": "SERVICE",
+            "region": "ap-northeast-1",
+            "scheduling_strategy": "REPLICA",
+            "tags": {},
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop"
+            },
+            "triggers": {},
+            "wait_for_steady_state": false
+          },
+          "sensitive_values": {
+            "alarms": [],
+            "capacity_provider_strategy": [],
+            "deployment_circuit_breaker": [
+              {}
+            ],
+            "deployment_controller": [
+              {}
+            ],
+            "load_balancer": [
+              {}
+            ],
+            "network_configuration": [
+              {
+                "security_groups": [
+                  null
+                ],
+                "subnets": [
+                  null,
+                  null,
+                  null
+                ]
+              }
+            ],
+            "tags": {},
+            "tags_all": {},
+            "triggers": {}
+          }
+        },
+        {
+          "address": "aws_ecs_task_definition.app",
+          "mode": "managed",
+          "type": "aws_ecs_task_definition",
+          "name": "app",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn_without_revision": "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app",
+            "container_definitions": "[{\"cpu\":0,\"environment\":[{\"name\":\"FEATURE_NEW_CHECKOUT\",\"value\":\"true\"},{\"name\":\"NODE_ENV\",\"value\":\"production\"},{\"name\":\"PORT\",\"value\":\"3000\"}],\"essential\":true,\"image\":\"123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.42.0\",\"logConfiguration\":{\"logDriver\":\"awslogs\",\"options\":{\"awslogs-group\":\"/shop/app\",\"awslogs-region\":\"ap-northeast-1\",\"awslogs-stream-prefix\":\"app\"}},\"memoryReservation\":768,\"mountPoints\":[],\"name\":\"app\",\"portMappings\":[{\"containerPort\":3000,\"hostPort\":3000,\"protocol\":\"tcp\"}],\"secrets\":[{\"name\":\"DATABASE_PASSWORD\",\"valueFrom\":\"arn:aws:ssm:ap-northeast-1:123456789012:parameter/shop/prod/db-password\"}],\"systemControls\":[],\"volumesFrom\":[]}]",
+            "cpu": "512",
+            "enable_fault_injection": false,
+            "ephemeral_storage": [],
+            "execution_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-execution",
+            "family": "shop-app",
+            "ipc_mode": "",
+            "memory": "1024",
+            "network_mode": "awsvpc",
+            "pid_mode": "",
+            "placement_constraints": [],
+            "proxy_configuration": [],
+            "region": "ap-northeast-1",
+            "requires_compatibilities": [
+              "FARGATE"
+            ],
+            "runtime_platform": [
+              {
+                "cpu_architecture": "ARM64",
+                "operating_system_family": "LINUX"
+              }
+            ],
+            "skip_destroy": false,
+            "tags": {},
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop"
+            },
+            "task_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-task",
+            "track_latest": false,
+            "volume": []
+          },
+          "sensitive_values": {
+            "ephemeral_storage": [],
+            "placement_constraints": [],
+            "proxy_configuration": [],
+            "requires_compatibilities": [
+              null
+            ],
+            "runtime_platform": [
+              {}
+            ],
+            "tags": {},
+            "tags_all": {},
+            "volume": []
+          }
+        },
+        {
+          "address": "aws_iam_role.github_actions",
+          "mode": "managed",
+          "type": "aws_iam_role",
+          "name": "github_actions",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn": "arn:aws:iam::123456789012:role/github-actions-deploy",
+            "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\"},\"StringLike\":{\"token.actions.githubusercontent.com:sub\":\"repo:example-org/shop:ref:refs/heads/main\"}},\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com\"}}]}",
+            "create_date": "2024-06-03T05:12:44Z",
+            "description": "Deploy role assumed from GitHub Actions",
+            "force_detach_policies": false,
+            "id": "github-actions-deploy",
+            "managed_policy_arns": [],
+            "max_session_duration": 3600,
+            "name": "github-actions-deploy",
+            "name_prefix": "",
+            "path": "/",
+            "permissions_boundary": "",
+            "tags": {},
+            "tags_all": {},
+            "unique_id": "AROAEXAMPLEGITHUBROLE"
+          },
+          "sensitive_values": {
+            "managed_policy_arns": [],
+            "tags": {},
+            "tags_all": {}
+          }
+        },
+        {
+          "address": "aws_iam_role_policy.uploads",
+          "mode": "managed",
+          "type": "aws_iam_role_policy",
+          "name": "uploads",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "id": "shop-app:uploads",
+            "name": "uploads",
+            "name_prefix": "",
+            "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":[\"s3:ListBucket\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::shop-prod-uploads\",\"Sid\":\"List\"},{\"Action\":[\"s3:DeleteObject\",\"s3:GetObject\",\"s3:PutObject\"],\"Effect\":\"Allow\",\"Resource\":[\"arn:aws:s3:::shop-prod-uploads/*\",\"arn:aws:s3:::shop-prod-thumbnails/*\"],\"Sid\":\"ReadWrite\"}]}",
+            "role": "shop-app"
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_instance.bastion",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "bastion",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "ami": "ami-0d52744d6551d851e",
+            "associate_public_ip_address": true,
+            "availability_zone": "ap-northeast-1a",
+            "capacity_reservation_specification": [
+              {
+                "capacity_reservation_preference": "open",
+                "capacity_reservation_target": []
+              }
+            ],
+            "cpu_options": [
+              {
+                "amd_sev_snp": "",
+                "core_count": 1,
+                "threads_per_core": 2
+              }
+            ],
+            "credit_specification": [
+              {
+                "cpu_credits": "unlimited"
+              }
+            ],
+            "disable_api_stop": false,
+            "disable_api_termination": false,
+            "ebs_block_device": [],
+            "ebs_optimized": true,
+            "enclave_options": [
+              {
+                "enabled": false
+              }
+            ],
+            "get_password_data": false,
+            "hibernation": false,
+            "iam_instance_profile": "shop-bastion",
+            "instance_initiated_shutdown_behavior": "stop",
+            "instance_type": "t3.nano",
+            "key_name": "",
+            "maintenance_options": [
+              {
+                "auto_recovery": "default"
+              }
+            ],
+            "metadata_options": [
+              {
+                "http_endpoint": "enabled",
+                "http_protocol_ipv6": "disabled",
+                "http_put_response_hop_limit": 1,
+                "http_tokens": "required",
+                "instance_metadata_tags": "disabled"
+              }
+            ],
+            "monitoring": true,
+            "region": "ap-northeast-1",
+            "root_block_device": [
+              {
+                "delete_on_termination": true,
+                "device_name": "/dev/xvda",
+                "encrypted": true,
+                "iops": 3000,
+                "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+                "tags": {},
+                "tags_all": {},
+                "throughput": 125,
+                "volume_size": 8,
+                "volume_type": "gp3"
+              }
+            ],
+            "source_dest_check": true,
+            "subnet_id": "subnet-0ff11ee22dd33cc44",
+            "tags": {
+              "Name": "shop-bastion"
+            },
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop",
+              "Name": "shop-bastion"
+            },
+            "tenancy": "default",
+            "user_data": null,
+            "vpc_security_group_ids": [
+              "sg-0fedcba9876543210"
+            ]
+          },
+          "sensitive_values": {
+            "capacity_reservation_specification": [
+              {
+                "capacity_reservation_target": []
+              }
+            ],
+            "cpu_options": [
+              {}
+            ],
+            "credit_specification": [
+              {}
+            ],
+            "ebs_block_device": [],
+            "enclave_options": [
+              {}
+            ],
+            "maintenance_options": [
+              {}
+            ],
+            "metadata_options": [
+              {}
+            ],
+            "root_block_device": [
+              {
+                "tags": {},
+                "tags_all": {}
+              }
+            ],
+            "tags": {},
+            "tags_all": {},
+            "vpc_security_group_ids": [
+              null
+            ]
+          }
+        },
+        {
+          "address": "aws_instance.web",
+          "mode": "managed",
+          "type": "aws_instance",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "ami": "ami-0d52744d6551d851e",
+            "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0a1b2c3d4e5f60718",
+            "associate_public_ip_address": false,
+            "availability_zone": "ap-northeast-1a",
+            "capacity_reservation_specification": [
+              {
+                "capacity_reservation_preference": "open",
+                "capacity_reservation_target": []
+              }
+            ],
+            "cpu_options": [
+              {
+                "amd_sev_snp": "",
+                "core_count": 1,
+                "threads_per_core": 2
+              }
+            ],
+            "credit_specification": [
+              {
+                "cpu_credits": "unlimited"
+              }
+            ],
+            "disable_api_stop": false,
+            "disable_api_termination": true,
+            "ebs_block_device": [],
+            "ebs_optimized": true,
+            "enclave_options": [
+              {
+                "enabled": false
+              }
+            ],
+            "get_password_data": false,
+            "hibernation": false,
+            "iam_instance_profile": "shop-web",
+            "id": "i-0a1b2c3d4e5f60718",
+            "instance_initiated_shutdown_behavior": "stop",
+            "instance_state": "running",
+            "instance_type": "t3.large",
+            "key_name": "",
+            "maintenance_options": [
+              {
+                "auto_recovery": "default"
+              }
+            ],
+            "metadata_options": [
+              {
+                "http_endpoint": "enabled",
+                "http_protocol_ipv6": "disabled",
+                "http_put_response_hop_limit": 1,
+                "http_tokens": "required",
+                "instance_metadata_tags": "disabled"
+              }
+            ],
+            "monitoring": true,
+            "primary_network_interface_id": "eni-0f1e2d3c4b5a69788",
+            "private_dns": "ip-10-20-11-37.ap-northeast-1.compute.internal",
+            "private_ip": "10.20.11.37",
+            "public_ip": "",
+            "region": "ap-northeast-1",
+            "root_block_device": [
+              {
+                "delete_on_termination": true,
+                "device_name": "/dev/xvda",
+                "encrypted": true,
+                "iops": 3000,
+                "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+                "tags": {},
+                "tags_all": {},
+                "throughput": 125,
+                "volume_id": "vol-0123456789abcdef0",
+                "volume_size": 40,
+                "volume_type": "gp3"
+              }
+            ],
+            "source_dest_check": true,
+            "subnet_id": "subnet-0aa11bb22cc33dd44",
+            "tags": {
+              "Backup": "daily",
+              "Name": "shop-web"
+            },
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop",
+              "Backup": "daily",
+              "Name": "shop-web"
+            },
+            "tenancy": "default",
+            "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+            "vpc_security_group_ids": [
+              "sg-0123abcd4567ef890"
+            ]
+          },
+          "sensitive_values": {
+            "capacity_reservation_specification": [
+              {
+                "capacity_reservation_target": []
+              }
+            ],
+            "cpu_options": [
+              {}
+            ],
+            "credit_specification": [
+              {}
+            ],
+            "ebs_block_device": [],
+            "enclave_options": [
+              {}
+            ],
+            "maintenance_options": [
+              {}
+            ],
+            "metadata_options": [
+              {}
+            ],
+            "root_block_device": [
+              {
+                "tags": {},
+                "tags_all": {}
+              }
+            ],
+            "tags": {},
+            "tags_all": {},
+            "vpc_security_group_ids": [
+              null
+            ]
+          }
+        },
+        {
+          "address": "aws_lambda_function.thumbnail",
+          "mode": "managed",
+          "type": "aws_lambda_function",
+          "name": "thumbnail",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "architectures": [
+              "arm64"
+            ],
+            "arn": "arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail",
+            "dead_letter_config": [],
+            "description": "Generate thumbnails for uploaded images",
+            "environment": [
+              {
+                "variables": {
+                  "BUCKET": "shop-prod-uploads",
+                  "LOG_LEVEL": "warn",
+                  "MAX_WIDTH": "1200"
+                }
+              }
+            ],
+            "ephemeral_storage": [
+              {
+                "size": 512
+              }
+            ],
+            "filename": "build/thumbnail.zip",
+            "function_name": "shop-thumbnail",
+            "handler": "index.handler",
+            "id": "shop-thumbnail",
+            "invoke_arn": "arn:aws:apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail/invocations",
+            "layers": [],
+            "logging_config": [
+              {
+                "application_log_level": "",
+                "log_format": "Text",
+                "log_group": "/aws/lambda/shop-thumbnail",
+                "system_log_level": ""
+              }
+            ],
+            "memory_size": 1024,
+            "package_type": "Zip",
+            "publish": false,
+            "region": "ap-northeast-1",
+            "reserved_concurrent_executions": -1,
+            "role": "arn:aws:iam::123456789012:role/shop-thumbnail",
+            "runtime": "nodejs22.x",
+            "source_code_hash": "Qm9vdHN0cmFwX2hhc2hfY2hhbmdlZF9mb3JfZGVtbz0=",
+            "tags": {},
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop"
+            },
+            "timeout": 30,
+            "tracing_config": [
+              {
+                "mode": "PassThrough"
+              }
+            ],
+            "vpc_config": []
+          },
+          "sensitive_values": {
+            "architectures": [
+              null
+            ],
+            "dead_letter_config": [],
+            "environment": [
+              {
+                "variables": {}
+              }
+            ],
+            "ephemeral_storage": [
+              {}
+            ],
+            "layers": [],
+            "logging_config": [
+              {}
+            ],
+            "tags": {},
+            "tags_all": {},
+            "tracing_config": [
+              {}
+            ],
+            "vpc_config": []
+          }
+        },
+        {
+          "address": "aws_lb_target_group.app",
+          "mode": "managed",
+          "type": "aws_lb_target_group",
+          "name": "app",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "connection_termination": false,
+            "deregistration_delay": "60",
+            "health_check": [
+              {
+                "enabled": true,
+                "healthy_threshold": 3,
+                "interval": 15,
+                "matcher": "200",
+                "path": "/healthz",
+                "port": "traffic-port",
+                "protocol": "HTTP",
+                "timeout": 5,
+                "unhealthy_threshold": 3
+              }
+            ],
+            "ip_address_type": "ipv4",
+            "lambda_multi_value_headers_enabled": false,
+            "load_balancing_algorithm_type": "round_robin",
+            "name_prefix": "shop-app-",
+            "port": 3000,
+            "protocol": "HTTP",
+            "protocol_version": "HTTP1",
+            "region": "ap-northeast-1",
+            "slow_start": 0,
+            "stickiness": [
+              {
+                "cookie_duration": 86400,
+                "cookie_name": "",
+                "enabled": false,
+                "type": "lb_cookie"
+              }
+            ],
+            "tags": {},
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop"
+            },
+            "target_type": "ip",
+            "vpc_id": "vpc-0123456789abcdef0"
+          },
+          "sensitive_values": {
+            "health_check": [
+              {}
+            ],
+            "stickiness": [
+              {}
+            ],
+            "tags": {},
+            "tags_all": {}
+          }
+        },
+        {
+          "address": "aws_route53_record.www",
+          "mode": "managed",
+          "type": "aws_route53_record",
+          "name": "www",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "alias": [
+              {
+                "evaluate_target_health": true,
+                "name": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com",
+                "zone_id": "Z14GRHDCWA56QT"
+              }
+            ],
+            "allow_overwrite": null,
+            "cidr_routing_policy": [],
+            "failover_routing_policy": [],
+            "fqdn": "www.shop.example.com",
+            "geolocation_routing_policy": [],
+            "geoproximity_routing_policy": [],
+            "health_check_id": "",
+            "id": "Z0123456789ABCDEFGHIJ_www.shop.example.com_A",
+            "latency_routing_policy": [],
+            "multivalue_answer_routing_policy": false,
+            "name": "www.shop.example.com",
+            "records": [],
+            "set_identifier": "",
+            "ttl": 0,
+            "type": "A",
+            "weighted_routing_policy": [],
+            "zone_id": "Z0123456789ABCDEFGHIJ"
+          },
+          "sensitive_values": {
+            "alias": [
+              {}
+            ],
+            "cidr_routing_policy": [],
+            "failover_routing_policy": [],
+            "geolocation_routing_policy": [],
+            "geoproximity_routing_policy": [],
+            "latency_routing_policy": [],
+            "records": [],
+            "weighted_routing_policy": []
+          }
+        },
+        {
+          "address": "aws_s3_bucket.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket",
+          "name": "assets",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "bucket": "shop-prod-assets",
+            "force_destroy": false,
+            "object_lock_enabled": false,
+            "region": "ap-northeast-1",
+            "tags": {
+              "Name": "shop-prod-assets"
+            },
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop",
+              "Name": "shop-prod-assets"
+            },
+            "timeouts": null
+          },
+          "sensitive_values": {
+            "tags": {},
+            "tags_all": {}
+          }
+        },
+        {
+          "address": "aws_s3_bucket_public_access_block.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_public_access_block",
+          "name": "assets",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "block_public_acls": true,
+            "block_public_policy": true,
+            "ignore_public_acls": true,
+            "region": "ap-northeast-1",
+            "restrict_public_buckets": true,
+            "skip_destroy": null
+          },
+          "sensitive_values": {}
+        },
+        {
+          "address": "aws_s3_bucket_versioning.assets",
+          "mode": "managed",
+          "type": "aws_s3_bucket_versioning",
+          "name": "assets",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "expected_bucket_owner": null,
+            "mfa": null,
+            "region": "ap-northeast-1",
+            "versioning_configuration": [
+              {
+                "status": "Enabled"
+              }
+            ]
+          },
+          "sensitive_values": {
+            "versioning_configuration": [
+              {}
+            ]
+          }
+        },
+        {
+          "address": "aws_security_group.web",
+          "mode": "managed",
+          "type": "aws_security_group",
+          "name": "web",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "arn": "arn:aws:ec2:ap-northeast-1:123456789012:security-group/sg-0123abcd4567ef890",
+            "description": "shop web servers",
+            "egress": [
+              {
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "description": "",
+                "from_port": 0,
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "protocol": "-1",
+                "security_groups": [],
+                "self": false,
+                "to_port": 0
+              }
+            ],
+            "id": "sg-0123abcd4567ef890",
+            "ingress": [
+              {
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "description": "HTTPS",
+                "from_port": 443,
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "protocol": "tcp",
+                "security_groups": [],
+                "self": false,
+                "to_port": 443
+              },
+              {
+                "cidr_blocks": [],
+                "description": "HTTPS (IPv6)",
+                "from_port": 443,
+                "ipv6_cidr_blocks": [
+                  "::/0"
+                ],
+                "prefix_list_ids": [],
+                "protocol": "tcp",
+                "security_groups": [],
+                "self": false,
+                "to_port": 443
+              },
+              {
+                "cidr_blocks": [
+                  "0.0.0.0/0"
+                ],
+                "description": "HTTP",
+                "from_port": 80,
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "protocol": "tcp",
+                "security_groups": [],
+                "self": false,
+                "to_port": 80
+              }
+            ],
+            "name": "shop-web",
+            "name_prefix": "",
+            "owner_id": "123456789012",
+            "region": "ap-northeast-1",
+            "revoke_rules_on_delete": false,
+            "tags": {
+              "Name": "shop-web"
+            },
+            "tags_all": {
+              "Env": "prod",
+              "ManagedBy": "terraform",
+              "Service": "shop",
+              "Name": "shop-web"
+            },
+            "timeouts": null,
+            "vpc_id": "vpc-0123456789abcdef0"
+          },
+          "sensitive_values": {
+            "egress": [
+              {
+                "cidr_blocks": [
+                  null
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": []
+              }
+            ],
+            "ingress": [
+              {
+                "cidr_blocks": [
+                  null
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": []
+              },
+              {
+                "cidr_blocks": [],
+                "ipv6_cidr_blocks": [
+                  null
+                ],
+                "prefix_list_ids": [],
+                "security_groups": []
+              },
+              {
+                "cidr_blocks": [
+                  null
+                ],
+                "ipv6_cidr_blocks": [],
+                "prefix_list_ids": [],
+                "security_groups": []
+              }
+            ],
+            "tags": {},
+            "tags_all": {}
+          }
+        },
+        {
+          "address": "data.aws_iam_policy_document.assets_read",
+          "mode": "data",
+          "type": "aws_iam_policy_document",
+          "name": "assets_read",
+          "provider_name": "registry.terraform.io/hashicorp/aws",
+          "schema_version": 0,
+          "values": {
+            "override_policy_documents": null,
+            "policy_id": null,
+            "source_policy_documents": null,
+            "statement": [
+              {
+                "actions": [
+                  "s3:GetObject"
+                ],
+                "condition": [],
+                "effect": "Allow",
+                "not_actions": null,
+                "not_principals": [],
+                "not_resources": null,
+                "principals": [
+                  {
+                    "identifiers": [
+                      "cloudfront.amazonaws.com"
+                    ],
+                    "type": "Service"
+                  }
+                ],
+                "sid": "CloudFrontRead"
+              }
+            ],
+            "version": null
+          },
+          "sensitive_values": {
+            "statement": [
+              {
+                "actions": [
+                  null
+                ],
+                "condition": [],
+                "not_principals": [],
+                "principals": [
+                  {
+                    "identifiers": [
+                      null
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "child_modules": [
+        {
+          "address": "module.vpc",
+          "resources": [
+            {
+              "address": "module.vpc.aws_route_table_association.private[\"ap-northeast-1d\"]",
+              "mode": "managed",
+              "type": "aws_route_table_association",
+              "name": "private",
+              "index": "ap-northeast-1d",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "gateway_id": null,
+                "region": "ap-northeast-1",
+                "route_table_id": "rtb-0abc1234def567890",
+                "timeouts": null
+              },
+              "sensitive_values": {}
+            },
+            {
+              "address": "module.vpc.aws_subnet.private[\"ap-northeast-1d\"]",
+              "mode": "managed",
+              "type": "aws_subnet",
+              "name": "private",
+              "index": "ap-northeast-1d",
+              "provider_name": "registry.terraform.io/hashicorp/aws",
+              "schema_version": 0,
+              "values": {
+                "assign_ipv6_address_on_creation": false,
+                "availability_zone": "ap-northeast-1d",
+                "cidr_block": "10.20.13.0/24",
+                "customer_owned_ipv4_pool": null,
+                "enable_dns64": false,
+                "enable_lni_at_device_index": null,
+                "enable_resource_name_dns_a_record_on_launch": false,
+                "enable_resource_name_dns_aaaa_record_on_launch": false,
+                "ipv6_cidr_block": null,
+                "ipv6_native": false,
+                "map_customer_owned_ip_on_launch": null,
+                "map_public_ip_on_launch": false,
+                "outpost_arn": null,
+                "region": "ap-northeast-1",
+                "tags": {
+                  "Name": "shop-prod-private-ap-northeast-1d",
+                  "Tier": "private"
+                },
+                "tags_all": {
+                  "Env": "prod",
+                  "ManagedBy": "terraform",
+                  "Service": "shop",
+                  "Name": "shop-prod-private-ap-northeast-1d",
+                  "Tier": "private"
+                },
+                "timeouts": null,
+                "vpc_id": "vpc-0123456789abcdef0"
+              },
+              "sensitive_values": {
+                "tags": {},
+                "tags_all": {}
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_drift": [
+    {
+      "address": "aws_db_instance.main",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "address": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com",
+          "allocated_storage": 100,
+          "allow_major_version_upgrade": null,
+          "apply_immediately": false,
+          "arn": "arn:aws:rds:ap-northeast-1:123456789012:db:shop-prod",
+          "auto_minor_version_upgrade": true,
+          "availability_zone": "ap-northeast-1a",
+          "backup_retention_period": 7,
+          "backup_target": "region",
+          "backup_window": "18:00-18:30",
+          "ca_cert_identifier": "rds-ca-rsa2048-g1",
+          "copy_tags_to_snapshot": true,
+          "db_name": "shop",
+          "db_subnet_group_name": "shop-prod",
+          "deletion_protection": true,
+          "enabled_cloudwatch_logs_exports": [
+            "postgresql"
+          ],
+          "endpoint": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com:5432",
+          "engine": "postgres",
+          "engine_version": "16.8",
+          "engine_version_actual": "16.8",
+          "final_snapshot_identifier": "shop-prod-final",
+          "hosted_zone_id": "Z24O6O9L7SGTNB",
+          "iam_database_authentication_enabled": false,
+          "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "identifier": "shop-prod",
+          "instance_class": "db.t4g.large",
+          "iops": 3000,
+          "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+          "maintenance_window": "sun:19:00-sun:19:30",
+          "max_allocated_storage": 500,
+          "monitoring_interval": 60,
+          "multi_az": true,
+          "parameter_group_name": "shop-prod-postgres16",
+          "password": "old-password-not-shown",
+          "performance_insights_enabled": true,
+          "port": 5432,
+          "publicly_accessible": false,
+          "region": "ap-northeast-1",
+          "skip_final_snapshot": false,
+          "storage_encrypted": true,
+          "storage_type": "gp3",
+          "tags": {
+            "Name": "shop-prod"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod"
+          },
+          "username": "shop_admin",
+          "vpc_security_group_ids": [
+            "sg-0db1db2db3db4db5d"
+          ]
+        },
+        "after": {
+          "address": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com",
+          "allocated_storage": 100,
+          "allow_major_version_upgrade": null,
+          "apply_immediately": false,
+          "arn": "arn:aws:rds:ap-northeast-1:123456789012:db:shop-prod",
+          "auto_minor_version_upgrade": true,
+          "availability_zone": "ap-northeast-1a",
+          "backup_retention_period": 3,
+          "backup_target": "region",
+          "backup_window": "18:00-18:30",
+          "ca_cert_identifier": "rds-ca-rsa2048-g1",
+          "copy_tags_to_snapshot": true,
+          "db_name": "shop",
+          "db_subnet_group_name": "shop-prod",
+          "deletion_protection": true,
+          "enabled_cloudwatch_logs_exports": [
+            "postgresql"
+          ],
+          "endpoint": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com:5432",
+          "engine": "postgres",
+          "engine_version": "16.8",
+          "engine_version_actual": "16.8",
+          "final_snapshot_identifier": "shop-prod-final",
+          "hosted_zone_id": "Z24O6O9L7SGTNB",
+          "iam_database_authentication_enabled": false,
+          "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "identifier": "shop-prod",
+          "instance_class": "db.t4g.large",
+          "iops": 3000,
+          "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+          "maintenance_window": "sun:19:00-sun:19:30",
+          "max_allocated_storage": 500,
+          "monitoring_interval": 60,
+          "multi_az": true,
+          "parameter_group_name": "shop-prod-postgres16",
+          "password": "old-password-not-shown",
+          "performance_insights_enabled": true,
+          "port": 5432,
+          "publicly_accessible": false,
+          "region": "ap-northeast-1",
+          "skip_final_snapshot": false,
+          "storage_encrypted": true,
+          "storage_type": "gp3",
+          "tags": {
+            "Name": "shop-prod"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod"
+          },
+          "username": "shop_admin",
+          "vpc_security_group_ids": [
+            "sg-0db1db2db3db4db5d"
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "enabled_cloudwatch_logs_exports": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "password": true
+        },
+        "after_sensitive": {
+          "enabled_cloudwatch_logs_exports": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "password": true
+        }
+      }
+    },
     {
       "address": "aws_instance.web",
       "mode": "managed",
       "type": "aws_instance",
       "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
       "change": {
-        "actions": ["update"],
+        "actions": [
+          "update"
+        ],
         "before": {
-          "ami": "ami-0123456789abcdef0",
-          "instance_type": "t3.micro",
-          "password": "sample-value-not-for-production"
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0a1b2c3d4e5f60718",
+          "associate_public_ip_address": false,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": true,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-web",
+          "id": "i-0a1b2c3d4e5f60718",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "t3.medium",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "optional",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0f1e2d3c4b5a69788",
+          "private_dns": "ip-10-20-11-37.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.11.37",
+          "public_ip": "",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0123456789abcdef0",
+              "volume_size": 20,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0aa11bb22cc33dd44",
+          "tags": {
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-web"
+          },
+          "tenancy": "default",
+          "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+          "vpc_security_group_ids": [
+            "sg-0123abcd4567ef890"
+          ]
         },
         "after": {
-          "ami": "ami-0123456789abcdef0",
-          "instance_type": "t3.small",
-          "password": "sample-value-not-for-production",
-          "id": "known after apply"
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0a1b2c3d4e5f60718",
+          "associate_public_ip_address": false,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": true,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-web",
+          "id": "i-0a1b2c3d4e5f60718",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "t3.medium",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "optional",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0f1e2d3c4b5a69788",
+          "private_dns": "ip-10-20-11-37.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.11.37",
+          "public_ip": "",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0123456789abcdef0",
+              "volume_size": 20,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0aa11bb22cc33dd44",
+          "tags": {
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-web",
+            "PatchGroup": "prod-linux"
+          },
+          "tenancy": "default",
+          "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+          "vpc_security_group_ids": [
+            "sg-0123abcd4567ef890"
+          ]
         },
+        "after_unknown": {},
         "before_sensitive": {
-          "password": true
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
         },
         "after_sensitive": {
-          "password": true
-        },
-        "after_unknown": {
-          "id": true
-        }
-      }
-    },
-    {
-      "address": "aws_s3_bucket.logs",
-      "mode": "managed",
-      "type": "aws_s3_bucket",
-      "name": "logs",
-      "change": {
-        "actions": ["create"],
-        "before": null,
-        "after": {
-          "bucket": "example-app-logs",
-          "region": "ap-northeast-1"
-        }
-      }
-    },
-    {
-      "address": "aws_security_group.legacy",
-      "mode": "managed",
-      "type": "aws_security_group",
-      "name": "legacy",
-      "change": {
-        "actions": ["delete"],
-        "before": {
-          "name": "legacy",
-          "description": "Deprecated security group"
-        },
-        "after": null
-      }
-    },
-    {
-      "address": "aws_iam_role.imported",
-      "mode": "managed",
-      "type": "aws_iam_role",
-      "name": "imported",
-      "change": {
-        "actions": ["no-op"],
-        "before": null,
-        "after": {
-          "name": "existing-application-role"
-        },
-        "importing": {
-          "id": "existing-application-role"
-        }
-      }
-    },
-    {
-      "address": "aws_instance.retired",
-      "mode": "managed",
-      "type": "aws_instance",
-      "name": "retired",
-      "change": {
-        "actions": ["forget"],
-        "before": {
-          "id": "i-example123",
-          "instance_type": "t3.nano"
-        },
-        "after": null
-      }
-    },
-    {
-      "address": "data.aws_region.current",
-      "mode": "data",
-      "type": "aws_region",
-      "name": "current",
-      "change": {
-        "actions": ["read"],
-        "before": null,
-        "after": {
-          "name": "ap-northeast-1"
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
         }
       }
     }
-  ]
+  ],
+  "resource_changes": [
+    {
+      "address": "aws_cloudfront_function.rewrite",
+      "mode": "managed",
+      "type": "aws_cloudfront_function",
+      "name": "rewrite",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:cloudfront::123456789012:function/shop-rewrite",
+          "code": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n\n  if (uri.endsWith('/')) {\n    request.uri += 'index.html';\n  } else if (!uri.includes('.')) {\n    request.uri += '/index.html';\n  }\n\n  return request;\n}\n",
+          "comment": "Rewrite directory requests to index.html",
+          "etag": "E3UN6WX5RRO2AG",
+          "id": "shop-rewrite",
+          "key_value_store_associations": [],
+          "live_stage_etag": "E3UN6WX5RRO2AG",
+          "name": "shop-rewrite",
+          "publish": true,
+          "runtime": "cloudfront-js-2.0",
+          "status": "UNPUBLISHED"
+        },
+        "after": {
+          "arn": "arn:aws:cloudfront::123456789012:function/shop-rewrite",
+          "code": "function handler(event) {\n  var request = event.request;\n  var uri = request.uri;\n\n  if (request.headers.host && request.headers.host.value === 'shop.example.com') {\n    return {\n      statusCode: 301,\n      statusDescription: 'Moved Permanently',\n      headers: { location: { value: 'https://www.shop.example.com' + uri } },\n    };\n  }\n\n  if (uri.endsWith('/')) {\n    request.uri += 'index.html';\n  } else if (!uri.includes('.')) {\n    request.uri += '/index.html';\n  }\n\n  return request;\n}\n",
+          "comment": "Rewrite directory requests to index.html",
+          "id": "shop-rewrite",
+          "key_value_store_associations": [],
+          "name": "shop-rewrite",
+          "publish": true,
+          "runtime": "cloudfront-js-2.0",
+          "status": "UNPUBLISHED"
+        },
+        "after_unknown": {
+          "etag": true,
+          "live_stage_etag": true
+        },
+        "before_sensitive": {
+          "key_value_store_associations": []
+        },
+        "after_sensitive": {
+          "key_value_store_associations": []
+        }
+      }
+    },
+    {
+      "address": "aws_cloudwatch_log_group.batch",
+      "mode": "managed",
+      "type": "aws_cloudwatch_log_group",
+      "name": "batch",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "arn": "arn:aws:logs:ap-northeast-1:123456789012:log-group:/shop/batch",
+          "deletion_protection_enabled": false,
+          "id": "/shop/batch",
+          "kms_key_id": "",
+          "log_group_class": "STANDARD",
+          "name": "/shop/batch",
+          "name_prefix": "",
+          "region": "ap-northeast-1",
+          "retention_in_days": 14,
+          "skip_destroy": false,
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          }
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_sensitive": false
+      },
+      "action_reason": "delete_because_no_resource_config"
+    },
+    {
+      "address": "aws_db_instance.main",
+      "mode": "managed",
+      "type": "aws_db_instance",
+      "name": "main",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "address": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com",
+          "allocated_storage": 100,
+          "allow_major_version_upgrade": null,
+          "apply_immediately": false,
+          "arn": "arn:aws:rds:ap-northeast-1:123456789012:db:shop-prod",
+          "auto_minor_version_upgrade": true,
+          "availability_zone": "ap-northeast-1a",
+          "backup_retention_period": 3,
+          "backup_target": "region",
+          "backup_window": "18:00-18:30",
+          "ca_cert_identifier": "rds-ca-rsa2048-g1",
+          "copy_tags_to_snapshot": true,
+          "db_name": "shop",
+          "db_subnet_group_name": "shop-prod",
+          "deletion_protection": true,
+          "enabled_cloudwatch_logs_exports": [
+            "postgresql"
+          ],
+          "endpoint": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com:5432",
+          "engine": "postgres",
+          "engine_version": "16.8",
+          "engine_version_actual": "16.8",
+          "final_snapshot_identifier": "shop-prod-final",
+          "hosted_zone_id": "Z24O6O9L7SGTNB",
+          "iam_database_authentication_enabled": false,
+          "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "identifier": "shop-prod",
+          "instance_class": "db.t4g.large",
+          "iops": 3000,
+          "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+          "maintenance_window": "sun:19:00-sun:19:30",
+          "max_allocated_storage": 500,
+          "monitoring_interval": 60,
+          "multi_az": true,
+          "parameter_group_name": "shop-prod-postgres16",
+          "password": "old-password-not-shown",
+          "performance_insights_enabled": true,
+          "port": 5432,
+          "publicly_accessible": false,
+          "region": "ap-northeast-1",
+          "skip_final_snapshot": false,
+          "storage_encrypted": true,
+          "storage_type": "gp3",
+          "tags": {
+            "Name": "shop-prod"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod"
+          },
+          "username": "shop_admin",
+          "vpc_security_group_ids": [
+            "sg-0db1db2db3db4db5d"
+          ]
+        },
+        "after": {
+          "address": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com",
+          "allocated_storage": 100,
+          "allow_major_version_upgrade": null,
+          "apply_immediately": false,
+          "arn": "arn:aws:rds:ap-northeast-1:123456789012:db:shop-prod",
+          "auto_minor_version_upgrade": true,
+          "availability_zone": "ap-northeast-1a",
+          "backup_retention_period": 14,
+          "backup_target": "region",
+          "backup_window": "18:00-18:30",
+          "ca_cert_identifier": "rds-ca-rsa2048-g1",
+          "copy_tags_to_snapshot": true,
+          "db_name": "shop",
+          "db_subnet_group_name": "shop-prod",
+          "deletion_protection": true,
+          "enabled_cloudwatch_logs_exports": [
+            "postgresql"
+          ],
+          "endpoint": "shop-prod.c9akciq32xyz.ap-northeast-1.rds.amazonaws.com:5432",
+          "engine": "postgres",
+          "engine_version": "16.9",
+          "final_snapshot_identifier": "shop-prod-final",
+          "hosted_zone_id": "Z24O6O9L7SGTNB",
+          "iam_database_authentication_enabled": false,
+          "id": "db-ABCDEFGHIJKLMNOPQRSTUVWXY",
+          "identifier": "shop-prod",
+          "instance_class": "db.r7g.large",
+          "iops": 3000,
+          "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+          "maintenance_window": "sun:19:00-sun:19:30",
+          "max_allocated_storage": 500,
+          "monitoring_interval": 60,
+          "multi_az": true,
+          "parameter_group_name": "shop-prod-postgres16",
+          "password": "new-password-not-shown",
+          "performance_insights_enabled": true,
+          "port": 5432,
+          "publicly_accessible": false,
+          "region": "ap-northeast-1",
+          "skip_final_snapshot": false,
+          "storage_encrypted": true,
+          "storage_type": "gp3",
+          "tags": {
+            "Name": "shop-prod"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod"
+          },
+          "username": "shop_admin",
+          "vpc_security_group_ids": [
+            "sg-0db1db2db3db4db5d"
+          ]
+        },
+        "after_unknown": {
+          "enabled_cloudwatch_logs_exports": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "engine_version_actual": true
+        },
+        "before_sensitive": {
+          "enabled_cloudwatch_logs_exports": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "password": true
+        },
+        "after_sensitive": {
+          "enabled_cloudwatch_logs_exports": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "password": true
+        }
+      }
+    },
+    {
+      "address": "aws_ecs_service.app",
+      "mode": "managed",
+      "type": "aws_ecs_service",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "alarms": [],
+          "availability_zone_rebalancing": "ENABLED",
+          "capacity_provider_strategy": [],
+          "cluster": "arn:aws:ecs:ap-northeast-1:123456789012:cluster/shop-prod",
+          "deployment_circuit_breaker": [
+            {
+              "enable": true,
+              "rollback": true
+            }
+          ],
+          "deployment_controller": [
+            {
+              "type": "ECS"
+            }
+          ],
+          "deployment_maximum_percent": 200,
+          "deployment_minimum_healthy_percent": 100,
+          "desired_count": 2,
+          "enable_ecs_managed_tags": true,
+          "enable_execute_command": false,
+          "force_new_deployment": null,
+          "health_check_grace_period_seconds": 60,
+          "iam_role": "/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS",
+          "id": "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app",
+          "launch_type": "FARGATE",
+          "load_balancer": [
+            {
+              "container_name": "app",
+              "container_port": 3000,
+              "elb_name": "",
+              "target_group_arn": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09"
+            }
+          ],
+          "name": "shop-app",
+          "network_configuration": [
+            {
+              "assign_public_ip": false,
+              "security_groups": [
+                "sg-0aa1bb2cc3dd4ee5f"
+              ],
+              "subnets": [
+                "subnet-0aa11bb22cc33dd44",
+                "subnet-0bb22cc33dd44ee55",
+                "subnet-0cc33dd44ee55ff66"
+              ]
+            }
+          ],
+          "platform_version": "LATEST",
+          "propagate_tags": "SERVICE",
+          "region": "ap-northeast-1",
+          "scheduling_strategy": "REPLICA",
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "task_definition": "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41",
+          "triggers": {},
+          "wait_for_steady_state": false
+        },
+        "after": {
+          "alarms": [],
+          "availability_zone_rebalancing": "ENABLED",
+          "capacity_provider_strategy": [],
+          "cluster": "arn:aws:ecs:ap-northeast-1:123456789012:cluster/shop-prod",
+          "deployment_circuit_breaker": [
+            {
+              "enable": true,
+              "rollback": true
+            }
+          ],
+          "deployment_controller": [
+            {
+              "type": "ECS"
+            }
+          ],
+          "deployment_maximum_percent": 200,
+          "deployment_minimum_healthy_percent": 100,
+          "desired_count": 3,
+          "enable_ecs_managed_tags": true,
+          "enable_execute_command": false,
+          "force_new_deployment": null,
+          "health_check_grace_period_seconds": 60,
+          "iam_role": "/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS",
+          "id": "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app",
+          "launch_type": "FARGATE",
+          "load_balancer": [
+            {
+              "container_name": "app",
+              "container_port": 3000,
+              "elb_name": ""
+            }
+          ],
+          "name": "shop-app",
+          "network_configuration": [
+            {
+              "assign_public_ip": false,
+              "security_groups": [
+                "sg-0aa1bb2cc3dd4ee5f"
+              ],
+              "subnets": [
+                "subnet-0aa11bb22cc33dd44",
+                "subnet-0bb22cc33dd44ee55",
+                "subnet-0cc33dd44ee55ff66"
+              ]
+            }
+          ],
+          "platform_version": "LATEST",
+          "propagate_tags": "SERVICE",
+          "region": "ap-northeast-1",
+          "scheduling_strategy": "REPLICA",
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "triggers": {},
+          "wait_for_steady_state": false
+        },
+        "after_unknown": {
+          "alarms": [],
+          "capacity_provider_strategy": [],
+          "deployment_circuit_breaker": [
+            {}
+          ],
+          "deployment_controller": [
+            {}
+          ],
+          "load_balancer": [
+            {
+              "target_group_arn": true
+            }
+          ],
+          "network_configuration": [
+            {
+              "security_groups": [
+                false
+              ],
+              "subnets": [
+                false,
+                false,
+                false
+              ]
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "triggers": {},
+          "task_definition": true
+        },
+        "before_sensitive": {
+          "alarms": [],
+          "capacity_provider_strategy": [],
+          "deployment_circuit_breaker": [
+            {}
+          ],
+          "deployment_controller": [
+            {}
+          ],
+          "load_balancer": [
+            {}
+          ],
+          "network_configuration": [
+            {
+              "security_groups": [
+                false
+              ],
+              "subnets": [
+                false,
+                false,
+                false
+              ]
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "triggers": {}
+        },
+        "after_sensitive": {
+          "alarms": [],
+          "capacity_provider_strategy": [],
+          "deployment_circuit_breaker": [
+            {}
+          ],
+          "deployment_controller": [
+            {}
+          ],
+          "load_balancer": [
+            {}
+          ],
+          "network_configuration": [
+            {
+              "security_groups": [
+                false
+              ],
+              "subnets": [
+                false,
+                false,
+                false
+              ]
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "triggers": {}
+        }
+      }
+    },
+    {
+      "address": "aws_ecs_task_definition.app",
+      "mode": "managed",
+      "type": "aws_ecs_task_definition",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete",
+          "create"
+        ],
+        "before": {
+          "arn": "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41",
+          "arn_without_revision": "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app",
+          "container_definitions": "[{\"cpu\":0,\"environment\":[{\"name\":\"NODE_ENV\",\"value\":\"production\"},{\"name\":\"PORT\",\"value\":\"3000\"}],\"essential\":true,\"image\":\"123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.41.0\",\"logConfiguration\":{\"logDriver\":\"awslogs\",\"options\":{\"awslogs-group\":\"/shop/app\",\"awslogs-region\":\"ap-northeast-1\",\"awslogs-stream-prefix\":\"app\"}},\"memoryReservation\":512,\"mountPoints\":[],\"name\":\"app\",\"portMappings\":[{\"containerPort\":3000,\"hostPort\":3000,\"protocol\":\"tcp\"}],\"secrets\":[{\"name\":\"DATABASE_PASSWORD\",\"valueFrom\":\"arn:aws:ssm:ap-northeast-1:123456789012:parameter/shop/prod/db-password\"}],\"systemControls\":[],\"volumesFrom\":[]}]",
+          "cpu": "512",
+          "enable_fault_injection": false,
+          "ephemeral_storage": [],
+          "execution_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-execution",
+          "family": "shop-app",
+          "id": "shop-app",
+          "ipc_mode": "",
+          "memory": "1024",
+          "network_mode": "awsvpc",
+          "pid_mode": "",
+          "placement_constraints": [],
+          "proxy_configuration": [],
+          "region": "ap-northeast-1",
+          "requires_compatibilities": [
+            "FARGATE"
+          ],
+          "revision": 41,
+          "runtime_platform": [
+            {
+              "cpu_architecture": "ARM64",
+              "operating_system_family": "LINUX"
+            }
+          ],
+          "skip_destroy": false,
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "task_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-task",
+          "track_latest": false,
+          "volume": []
+        },
+        "after": {
+          "arn_without_revision": "arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app",
+          "container_definitions": "[{\"cpu\":0,\"environment\":[{\"name\":\"FEATURE_NEW_CHECKOUT\",\"value\":\"true\"},{\"name\":\"NODE_ENV\",\"value\":\"production\"},{\"name\":\"PORT\",\"value\":\"3000\"}],\"essential\":true,\"image\":\"123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.42.0\",\"logConfiguration\":{\"logDriver\":\"awslogs\",\"options\":{\"awslogs-group\":\"/shop/app\",\"awslogs-region\":\"ap-northeast-1\",\"awslogs-stream-prefix\":\"app\"}},\"memoryReservation\":768,\"mountPoints\":[],\"name\":\"app\",\"portMappings\":[{\"containerPort\":3000,\"hostPort\":3000,\"protocol\":\"tcp\"}],\"secrets\":[{\"name\":\"DATABASE_PASSWORD\",\"valueFrom\":\"arn:aws:ssm:ap-northeast-1:123456789012:parameter/shop/prod/db-password\"}],\"systemControls\":[],\"volumesFrom\":[]}]",
+          "cpu": "512",
+          "enable_fault_injection": false,
+          "ephemeral_storage": [],
+          "execution_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-execution",
+          "family": "shop-app",
+          "ipc_mode": "",
+          "memory": "1024",
+          "network_mode": "awsvpc",
+          "pid_mode": "",
+          "placement_constraints": [],
+          "proxy_configuration": [],
+          "region": "ap-northeast-1",
+          "requires_compatibilities": [
+            "FARGATE"
+          ],
+          "runtime_platform": [
+            {
+              "cpu_architecture": "ARM64",
+              "operating_system_family": "LINUX"
+            }
+          ],
+          "skip_destroy": false,
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "task_role_arn": "arn:aws:iam::123456789012:role/shop-ecs-task",
+          "track_latest": false,
+          "volume": []
+        },
+        "after_unknown": {
+          "ephemeral_storage": [],
+          "placement_constraints": [],
+          "proxy_configuration": [],
+          "requires_compatibilities": [
+            false
+          ],
+          "runtime_platform": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "volume": [],
+          "arn": true,
+          "id": true,
+          "revision": true
+        },
+        "before_sensitive": {
+          "ephemeral_storage": [],
+          "placement_constraints": [],
+          "proxy_configuration": [],
+          "requires_compatibilities": [
+            false
+          ],
+          "runtime_platform": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "volume": []
+        },
+        "after_sensitive": {
+          "ephemeral_storage": [],
+          "placement_constraints": [],
+          "proxy_configuration": [],
+          "requires_compatibilities": [
+            false
+          ],
+          "runtime_platform": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "volume": []
+        },
+        "replace_paths": [
+          [
+            "container_definitions"
+          ]
+        ]
+      },
+      "action_reason": "replace_because_cannot_update"
+    },
+    {
+      "address": "aws_iam_role.github_actions",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "github_actions",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "arn": "arn:aws:iam::123456789012:role/github-actions-deploy",
+          "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\"},\"StringLike\":{\"token.actions.githubusercontent.com:sub\":\"repo:example-org/shop:ref:refs/heads/main\"}},\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com\"}}]}",
+          "create_date": "2024-06-03T05:12:44Z",
+          "description": "Deploy role assumed from GitHub Actions",
+          "force_detach_policies": false,
+          "id": "github-actions-deploy",
+          "managed_policy_arns": [],
+          "max_session_duration": 3600,
+          "name": "github-actions-deploy",
+          "name_prefix": "",
+          "path": "/",
+          "permissions_boundary": "",
+          "tags": {},
+          "tags_all": {},
+          "unique_id": "AROAEXAMPLEGITHUBROLE"
+        },
+        "after": {
+          "arn": "arn:aws:iam::123456789012:role/github-actions-deploy",
+          "assume_role_policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":\"sts:AssumeRoleWithWebIdentity\",\"Condition\":{\"StringEquals\":{\"token.actions.githubusercontent.com:aud\":\"sts.amazonaws.com\"},\"StringLike\":{\"token.actions.githubusercontent.com:sub\":\"repo:example-org/shop:ref:refs/heads/main\"}},\"Effect\":\"Allow\",\"Principal\":{\"Federated\":\"arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com\"}}]}",
+          "create_date": "2024-06-03T05:12:44Z",
+          "description": "Deploy role assumed from GitHub Actions",
+          "force_detach_policies": false,
+          "id": "github-actions-deploy",
+          "managed_policy_arns": [],
+          "max_session_duration": 3600,
+          "name": "github-actions-deploy",
+          "name_prefix": "",
+          "path": "/",
+          "permissions_boundary": "",
+          "tags": {},
+          "tags_all": {},
+          "unique_id": "AROAEXAMPLEGITHUBROLE"
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "managed_policy_arns": [],
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_sensitive": {
+          "managed_policy_arns": [],
+          "tags": {},
+          "tags_all": {}
+        },
+        "importing": {
+          "id": "github-actions-deploy"
+        }
+      }
+    },
+    {
+      "address": "aws_iam_role_policy.uploads",
+      "mode": "managed",
+      "type": "aws_iam_role_policy",
+      "name": "uploads",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "id": "shop-app:uploads",
+          "name": "uploads",
+          "name_prefix": "",
+          "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":[\"s3:ListBucket\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::shop-prod-uploads\",\"Sid\":\"List\"},{\"Action\":[\"s3:GetObject\",\"s3:PutObject\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::shop-prod-uploads/*\",\"Sid\":\"ReadWrite\"}]}",
+          "role": "shop-app"
+        },
+        "after": {
+          "id": "shop-app:uploads",
+          "name": "uploads",
+          "name_prefix": "",
+          "policy": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Action\":[\"s3:ListBucket\"],\"Effect\":\"Allow\",\"Resource\":\"arn:aws:s3:::shop-prod-uploads\",\"Sid\":\"List\"},{\"Action\":[\"s3:DeleteObject\",\"s3:GetObject\",\"s3:PutObject\"],\"Effect\":\"Allow\",\"Resource\":[\"arn:aws:s3:::shop-prod-uploads/*\",\"arn:aws:s3:::shop-prod-thumbnails/*\"],\"Sid\":\"ReadWrite\"}]}",
+          "role": "shop-app"
+        },
+        "after_unknown": {},
+        "before_sensitive": {},
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_instance.bastion",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "bastion",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete",
+          "create"
+        ],
+        "before": {
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0b9a8c7d6e5f40312",
+          "associate_public_ip_address": true,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": false,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-bastion",
+          "id": "i-0b9a8c7d6e5f40312",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "t3.nano",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "required",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0a9b8c7d6e5f40311",
+          "private_dns": "ip-10-20-1-15.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.1.15",
+          "public_ip": "198.51.100.24",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0fedcba9876543210",
+              "volume_size": 8,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0ff11ee22dd33cc44",
+          "tags": {
+            "Name": "shop-bastion"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-bastion"
+          },
+          "tenancy": "default",
+          "user_data": null,
+          "vpc_security_group_ids": [
+            "sg-0fedcba9876543210"
+          ],
+          "public_dns": "ec2-198-51-100-24.ap-northeast-1.compute.amazonaws.com"
+        },
+        "after": {
+          "ami": "ami-0d52744d6551d851e",
+          "associate_public_ip_address": true,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": false,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-bastion",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_type": "t3.nano",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "required",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_size": 8,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0ff11ee22dd33cc44",
+          "tags": {
+            "Name": "shop-bastion"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-bastion"
+          },
+          "tenancy": "default",
+          "user_data": null,
+          "vpc_security_group_ids": [
+            "sg-0fedcba9876543210"
+          ]
+        },
+        "after_unknown": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "volume_id": true,
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ],
+          "arn": true,
+          "id": true,
+          "instance_state": true,
+          "primary_network_interface_id": true,
+          "private_dns": true,
+          "private_ip": true,
+          "public_dns": true,
+          "public_ip": true,
+          "ipv6_addresses": true,
+          "outpost_arn": true,
+          "password_data": true,
+          "placement_group": true,
+          "secondary_private_ips": true,
+          "security_groups": true
+        },
+        "before_sensitive": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
+        },
+        "after_sensitive": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
+        }
+      },
+      "action_reason": "replace_because_tainted"
+    },
+    {
+      "address": "aws_instance.web",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0a1b2c3d4e5f60718",
+          "associate_public_ip_address": false,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": true,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-web",
+          "id": "i-0a1b2c3d4e5f60718",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "t3.medium",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "optional",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0f1e2d3c4b5a69788",
+          "private_dns": "ip-10-20-11-37.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.11.37",
+          "public_ip": "",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0123456789abcdef0",
+              "volume_size": 20,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0aa11bb22cc33dd44",
+          "tags": {
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-web"
+          },
+          "tenancy": "default",
+          "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+          "vpc_security_group_ids": [
+            "sg-0123abcd4567ef890"
+          ]
+        },
+        "after": {
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0a1b2c3d4e5f60718",
+          "associate_public_ip_address": false,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": true,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-web",
+          "id": "i-0a1b2c3d4e5f60718",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "t3.large",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "required",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0f1e2d3c4b5a69788",
+          "private_dns": "ip-10-20-11-37.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.11.37",
+          "public_ip": "",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0123456789abcdef0",
+              "volume_size": 40,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0aa11bb22cc33dd44",
+          "tags": {
+            "Backup": "daily",
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Backup": "daily",
+            "Name": "shop-web"
+          },
+          "tenancy": "default",
+          "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+          "vpc_security_group_ids": [
+            "sg-0123abcd4567ef890"
+          ]
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
+        },
+        "after_sensitive": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
+        }
+      }
+    },
+    {
+      "address": "aws_instance.worker[2]",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "worker",
+      "index": 2,
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "ami": "ami-0d52744d6551d851e",
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0c1d2e3f4a5b60729",
+          "associate_public_ip_address": false,
+          "availability_zone": "ap-northeast-1a",
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_preference": "open",
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {
+              "amd_sev_snp": "",
+              "core_count": 1,
+              "threads_per_core": 2
+            }
+          ],
+          "credit_specification": [
+            {
+              "cpu_credits": "unlimited"
+            }
+          ],
+          "disable_api_stop": false,
+          "disable_api_termination": false,
+          "ebs_block_device": [],
+          "ebs_optimized": true,
+          "enclave_options": [
+            {
+              "enabled": false
+            }
+          ],
+          "get_password_data": false,
+          "hibernation": false,
+          "iam_instance_profile": "shop-worker",
+          "id": "i-0c1d2e3f4a5b60729",
+          "instance_initiated_shutdown_behavior": "stop",
+          "instance_state": "running",
+          "instance_type": "c7i.large",
+          "key_name": "",
+          "maintenance_options": [
+            {
+              "auto_recovery": "default"
+            }
+          ],
+          "metadata_options": [
+            {
+              "http_endpoint": "enabled",
+              "http_protocol_ipv6": "disabled",
+              "http_put_response_hop_limit": 1,
+              "http_tokens": "optional",
+              "instance_metadata_tags": "disabled"
+            }
+          ],
+          "monitoring": true,
+          "primary_network_interface_id": "eni-0c1d2e3f4a5b60730",
+          "private_dns": "ip-10-20-12-201.ap-northeast-1.compute.internal",
+          "private_ip": "10.20.12.201",
+          "public_ip": "",
+          "region": "ap-northeast-1",
+          "root_block_device": [
+            {
+              "delete_on_termination": true,
+              "device_name": "/dev/xvda",
+              "encrypted": true,
+              "iops": 3000,
+              "kms_key_id": "arn:aws:kms:ap-northeast-1:123456789012:key/1f2e3d4c-5b6a-4789-8a0b-1c2d3e4f5a6b",
+              "tags": {},
+              "tags_all": {},
+              "throughput": 125,
+              "volume_id": "vol-0c1d2e3f4a5b60731",
+              "volume_size": 30,
+              "volume_type": "gp3"
+            }
+          ],
+          "source_dest_check": true,
+          "subnet_id": "subnet-0bb22cc33dd44ee55",
+          "tags": {
+            "Name": "shop-worker-2"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-worker-2"
+          },
+          "tenancy": "default",
+          "user_data": "8d4a1b6f3e2c5a7b9d0e1f2a3b4c5d6e7f8a9b0c",
+          "vpc_security_group_ids": [
+            "sg-0aa1bb2cc3dd4ee5f"
+          ]
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {
+          "capacity_reservation_specification": [
+            {
+              "capacity_reservation_target": []
+            }
+          ],
+          "cpu_options": [
+            {}
+          ],
+          "credit_specification": [
+            {}
+          ],
+          "ebs_block_device": [],
+          "enclave_options": [
+            {}
+          ],
+          "maintenance_options": [
+            {}
+          ],
+          "metadata_options": [
+            {}
+          ],
+          "root_block_device": [
+            {
+              "tags": {},
+              "tags_all": {}
+            }
+          ],
+          "tags": {},
+          "tags_all": {},
+          "vpc_security_group_ids": [
+            false
+          ]
+        },
+        "after_sensitive": false
+      },
+      "action_reason": "delete_because_count_index"
+    },
+    {
+      "address": "aws_lambda_function.thumbnail",
+      "mode": "managed",
+      "type": "aws_lambda_function",
+      "name": "thumbnail",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail",
+          "code_sha256": "pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=",
+          "dead_letter_config": [],
+          "description": "Generate thumbnails for uploaded images",
+          "environment": [
+            {
+              "variables": {
+                "BUCKET": "shop-prod-uploads",
+                "LOG_LEVEL": "info",
+                "MAX_WIDTH": "800"
+              }
+            }
+          ],
+          "ephemeral_storage": [
+            {
+              "size": 512
+            }
+          ],
+          "filename": "build/thumbnail.zip",
+          "function_name": "shop-thumbnail",
+          "handler": "index.handler",
+          "id": "shop-thumbnail",
+          "invoke_arn": "arn:aws:apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail/invocations",
+          "last_modified": "2026-11-20T02:14:09.000+0000",
+          "layers": [],
+          "logging_config": [
+            {
+              "application_log_level": "",
+              "log_format": "Text",
+              "log_group": "/aws/lambda/shop-thumbnail",
+              "system_log_level": ""
+            }
+          ],
+          "memory_size": 512,
+          "package_type": "Zip",
+          "publish": false,
+          "qualified_arn": "arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail:$LATEST",
+          "region": "ap-northeast-1",
+          "reserved_concurrent_executions": -1,
+          "role": "arn:aws:iam::123456789012:role/shop-thumbnail",
+          "runtime": "nodejs22.x",
+          "source_code_hash": "pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=",
+          "source_code_size": 1834201,
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "timeout": 30,
+          "tracing_config": [
+            {
+              "mode": "PassThrough"
+            }
+          ],
+          "version": "$LATEST",
+          "vpc_config": []
+        },
+        "after": {
+          "architectures": [
+            "arm64"
+          ],
+          "arn": "arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail",
+          "dead_letter_config": [],
+          "description": "Generate thumbnails for uploaded images",
+          "environment": [
+            {
+              "variables": {
+                "BUCKET": "shop-prod-uploads",
+                "LOG_LEVEL": "warn",
+                "MAX_WIDTH": "1200"
+              }
+            }
+          ],
+          "ephemeral_storage": [
+            {
+              "size": 512
+            }
+          ],
+          "filename": "build/thumbnail.zip",
+          "function_name": "shop-thumbnail",
+          "handler": "index.handler",
+          "id": "shop-thumbnail",
+          "invoke_arn": "arn:aws:apigateway:ap-northeast-1:lambda:path/2015-03-31/functions/arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail/invocations",
+          "layers": [],
+          "logging_config": [
+            {
+              "application_log_level": "",
+              "log_format": "Text",
+              "log_group": "/aws/lambda/shop-thumbnail",
+              "system_log_level": ""
+            }
+          ],
+          "memory_size": 1024,
+          "package_type": "Zip",
+          "publish": false,
+          "region": "ap-northeast-1",
+          "reserved_concurrent_executions": -1,
+          "role": "arn:aws:iam::123456789012:role/shop-thumbnail",
+          "runtime": "nodejs22.x",
+          "source_code_hash": "Qm9vdHN0cmFwX2hhc2hfY2hhbmdlZF9mb3JfZGVtbz0=",
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "timeout": 30,
+          "tracing_config": [
+            {
+              "mode": "PassThrough"
+            }
+          ],
+          "vpc_config": []
+        },
+        "after_unknown": {
+          "architectures": [
+            false
+          ],
+          "dead_letter_config": [],
+          "environment": [
+            {
+              "variables": {}
+            }
+          ],
+          "ephemeral_storage": [
+            {}
+          ],
+          "layers": [],
+          "logging_config": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "tracing_config": [
+            {}
+          ],
+          "vpc_config": [],
+          "code_sha256": true,
+          "last_modified": true,
+          "qualified_arn": true,
+          "source_code_size": true,
+          "version": true
+        },
+        "before_sensitive": {
+          "architectures": [
+            false
+          ],
+          "dead_letter_config": [],
+          "environment": [
+            {
+              "variables": {}
+            }
+          ],
+          "ephemeral_storage": [
+            {}
+          ],
+          "layers": [],
+          "logging_config": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "tracing_config": [
+            {}
+          ],
+          "vpc_config": []
+        },
+        "after_sensitive": {
+          "architectures": [
+            false
+          ],
+          "dead_letter_config": [],
+          "environment": [
+            {
+              "variables": {}
+            }
+          ],
+          "ephemeral_storage": [
+            {}
+          ],
+          "layers": [],
+          "logging_config": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "tracing_config": [
+            {}
+          ],
+          "vpc_config": []
+        }
+      }
+    },
+    {
+      "address": "aws_lb_target_group.app",
+      "mode": "managed",
+      "type": "aws_lb_target_group",
+      "name": "app",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create",
+          "delete"
+        ],
+        "before": {
+          "arn": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09",
+          "arn_suffix": "targetgroup/shop-app-20250310/6d0ecf831eec9f09",
+          "connection_termination": false,
+          "deregistration_delay": "60",
+          "health_check": [
+            {
+              "enabled": true,
+              "healthy_threshold": 3,
+              "interval": 30,
+              "matcher": "200",
+              "path": "/health",
+              "port": "traffic-port",
+              "protocol": "HTTP",
+              "timeout": 5,
+              "unhealthy_threshold": 3
+            }
+          ],
+          "id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09",
+          "ip_address_type": "ipv4",
+          "lambda_multi_value_headers_enabled": false,
+          "load_balancer_arns": [
+            "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod/50dc6c495c0c9188"
+          ],
+          "load_balancing_algorithm_type": "round_robin",
+          "name": "shop-app-20250310",
+          "name_prefix": "shop-app-",
+          "port": 8080,
+          "protocol": "HTTP",
+          "protocol_version": "HTTP1",
+          "region": "ap-northeast-1",
+          "slow_start": 0,
+          "stickiness": [
+            {
+              "cookie_duration": 86400,
+              "cookie_name": "",
+              "enabled": false,
+              "type": "lb_cookie"
+            }
+          ],
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "target_type": "ip",
+          "vpc_id": "vpc-0123456789abcdef0"
+        },
+        "after": {
+          "connection_termination": false,
+          "deregistration_delay": "60",
+          "health_check": [
+            {
+              "enabled": true,
+              "healthy_threshold": 3,
+              "interval": 15,
+              "matcher": "200",
+              "path": "/healthz",
+              "port": "traffic-port",
+              "protocol": "HTTP",
+              "timeout": 5,
+              "unhealthy_threshold": 3
+            }
+          ],
+          "ip_address_type": "ipv4",
+          "lambda_multi_value_headers_enabled": false,
+          "load_balancing_algorithm_type": "round_robin",
+          "name_prefix": "shop-app-",
+          "port": 3000,
+          "protocol": "HTTP",
+          "protocol_version": "HTTP1",
+          "region": "ap-northeast-1",
+          "slow_start": 0,
+          "stickiness": [
+            {
+              "cookie_duration": 86400,
+              "cookie_name": "",
+              "enabled": false,
+              "type": "lb_cookie"
+            }
+          ],
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "target_type": "ip",
+          "vpc_id": "vpc-0123456789abcdef0"
+        },
+        "after_unknown": {
+          "health_check": [
+            {}
+          ],
+          "stickiness": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {},
+          "arn": true,
+          "arn_suffix": true,
+          "id": true,
+          "load_balancer_arns": true,
+          "name": true
+        },
+        "before_sensitive": {
+          "health_check": [
+            {}
+          ],
+          "load_balancer_arns": [
+            false
+          ],
+          "stickiness": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_sensitive": {
+          "health_check": [
+            {}
+          ],
+          "stickiness": [
+            {}
+          ],
+          "tags": {},
+          "tags_all": {}
+        },
+        "replace_paths": [
+          [
+            "port"
+          ]
+        ]
+      },
+      "action_reason": "replace_because_cannot_update"
+    },
+    {
+      "address": "aws_route53_record.www",
+      "previous_address": "aws_route53_record.web",
+      "mode": "managed",
+      "type": "aws_route53_record",
+      "name": "www",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "no-op"
+        ],
+        "before": {
+          "alias": [
+            {
+              "evaluate_target_health": true,
+              "name": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com",
+              "zone_id": "Z14GRHDCWA56QT"
+            }
+          ],
+          "allow_overwrite": null,
+          "cidr_routing_policy": [],
+          "failover_routing_policy": [],
+          "fqdn": "www.shop.example.com",
+          "geolocation_routing_policy": [],
+          "geoproximity_routing_policy": [],
+          "health_check_id": "",
+          "id": "Z0123456789ABCDEFGHIJ_www.shop.example.com_A",
+          "latency_routing_policy": [],
+          "multivalue_answer_routing_policy": false,
+          "name": "www.shop.example.com",
+          "records": [],
+          "set_identifier": "",
+          "ttl": 0,
+          "type": "A",
+          "weighted_routing_policy": [],
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after": {
+          "alias": [
+            {
+              "evaluate_target_health": true,
+              "name": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com",
+              "zone_id": "Z14GRHDCWA56QT"
+            }
+          ],
+          "allow_overwrite": null,
+          "cidr_routing_policy": [],
+          "failover_routing_policy": [],
+          "fqdn": "www.shop.example.com",
+          "geolocation_routing_policy": [],
+          "geoproximity_routing_policy": [],
+          "health_check_id": "",
+          "id": "Z0123456789ABCDEFGHIJ_www.shop.example.com_A",
+          "latency_routing_policy": [],
+          "multivalue_answer_routing_policy": false,
+          "name": "www.shop.example.com",
+          "records": [],
+          "set_identifier": "",
+          "ttl": 0,
+          "type": "A",
+          "weighted_routing_policy": [],
+          "zone_id": "Z0123456789ABCDEFGHIJ"
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "alias": [
+            {}
+          ],
+          "cidr_routing_policy": [],
+          "failover_routing_policy": [],
+          "geolocation_routing_policy": [],
+          "geoproximity_routing_policy": [],
+          "latency_routing_policy": [],
+          "records": [],
+          "weighted_routing_policy": []
+        },
+        "after_sensitive": {
+          "alias": [
+            {}
+          ],
+          "cidr_routing_policy": [],
+          "failover_routing_policy": [],
+          "geolocation_routing_policy": [],
+          "geoproximity_routing_policy": [],
+          "latency_routing_policy": [],
+          "records": [],
+          "weighted_routing_policy": []
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket.assets",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "assets",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "bucket": "shop-prod-assets",
+          "force_destroy": false,
+          "object_lock_enabled": false,
+          "region": "ap-northeast-1",
+          "tags": {
+            "Name": "shop-prod-assets"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod-assets"
+          },
+          "timeouts": null
+        },
+        "after_unknown": {
+          "tags": {},
+          "tags_all": {},
+          "acceleration_status": true,
+          "acl": true,
+          "arn": true,
+          "bucket_domain_name": true,
+          "bucket_prefix": true,
+          "bucket_region": true,
+          "bucket_regional_domain_name": true,
+          "cors_rule": true,
+          "grant": true,
+          "hosted_zone_id": true,
+          "id": true,
+          "lifecycle_rule": true,
+          "logging": true,
+          "object_lock_configuration": true,
+          "policy": true,
+          "replication_configuration": true,
+          "request_payer": true,
+          "server_side_encryption_configuration": true,
+          "versioning": true,
+          "website": true,
+          "website_domain": true,
+          "website_endpoint": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "tags": {},
+          "tags_all": {}
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket_public_access_block.assets",
+      "mode": "managed",
+      "type": "aws_s3_bucket_public_access_block",
+      "name": "assets",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "block_public_acls": true,
+          "block_public_policy": true,
+          "ignore_public_acls": true,
+          "region": "ap-northeast-1",
+          "restrict_public_buckets": true,
+          "skip_destroy": null
+        },
+        "after_unknown": {
+          "bucket": true,
+          "id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "aws_s3_bucket_versioning.assets",
+      "mode": "managed",
+      "type": "aws_s3_bucket_versioning",
+      "name": "assets",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "expected_bucket_owner": null,
+          "mfa": null,
+          "region": "ap-northeast-1",
+          "versioning_configuration": [
+            {
+              "status": "Enabled"
+            }
+          ]
+        },
+        "after_unknown": {
+          "bucket": true,
+          "id": true,
+          "versioning_configuration": [
+            {
+              "mfa_delete": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "versioning_configuration": [
+            {}
+          ]
+        }
+      }
+    },
+    {
+      "address": "aws_security_group.web",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "web",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "update"
+        ],
+        "before": {
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:security-group/sg-0123abcd4567ef890",
+          "description": "shop web servers",
+          "egress": [
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "",
+              "from_port": 0,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "-1",
+              "security_groups": [],
+              "self": false,
+              "to_port": 0
+            }
+          ],
+          "id": "sg-0123abcd4567ef890",
+          "ingress": [
+            {
+              "cidr_blocks": [
+                "203.0.113.0/24"
+              ],
+              "description": "SSH from office",
+              "from_port": 22,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 22
+            },
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "HTTPS",
+              "from_port": 443,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 443
+            },
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "HTTP",
+              "from_port": 80,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 80
+            }
+          ],
+          "name": "shop-web",
+          "name_prefix": "",
+          "owner_id": "123456789012",
+          "region": "ap-northeast-1",
+          "revoke_rules_on_delete": false,
+          "tags": {
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-web"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0123456789abcdef0"
+        },
+        "after": {
+          "arn": "arn:aws:ec2:ap-northeast-1:123456789012:security-group/sg-0123abcd4567ef890",
+          "description": "shop web servers",
+          "egress": [
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "",
+              "from_port": 0,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "-1",
+              "security_groups": [],
+              "self": false,
+              "to_port": 0
+            }
+          ],
+          "id": "sg-0123abcd4567ef890",
+          "ingress": [
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "HTTPS",
+              "from_port": 443,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 443
+            },
+            {
+              "cidr_blocks": [],
+              "description": "HTTPS (IPv6)",
+              "from_port": 443,
+              "ipv6_cidr_blocks": [
+                "::/0"
+              ],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 443
+            },
+            {
+              "cidr_blocks": [
+                "0.0.0.0/0"
+              ],
+              "description": "HTTP",
+              "from_port": 80,
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "protocol": "tcp",
+              "security_groups": [],
+              "self": false,
+              "to_port": 80
+            }
+          ],
+          "name": "shop-web",
+          "name_prefix": "",
+          "owner_id": "123456789012",
+          "region": "ap-northeast-1",
+          "revoke_rules_on_delete": false,
+          "tags": {
+            "Name": "shop-web"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-web"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0123456789abcdef0"
+        },
+        "after_unknown": {},
+        "before_sensitive": {
+          "egress": [
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            }
+          ],
+          "ingress": [
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            },
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            },
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            }
+          ],
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_sensitive": {
+          "egress": [
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            }
+          ],
+          "ingress": [
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            },
+            {
+              "cidr_blocks": [],
+              "ipv6_cidr_blocks": [
+                false
+              ],
+              "prefix_list_ids": [],
+              "security_groups": []
+            },
+            {
+              "cidr_blocks": [
+                false
+              ],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": []
+            }
+          ],
+          "tags": {},
+          "tags_all": {}
+        }
+      }
+    },
+    {
+      "address": "aws_ssm_parameter.legacy_api_key",
+      "mode": "managed",
+      "type": "aws_ssm_parameter",
+      "name": "legacy_api_key",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "forget"
+        ],
+        "before": {
+          "allowed_pattern": "",
+          "arn": "arn:aws:ssm:ap-northeast-1:123456789012:parameter/shop/prod/legacy-api-key",
+          "data_type": "text",
+          "description": "API key for the retired payment gateway",
+          "id": "/shop/prod/legacy-api-key",
+          "insecure_value": null,
+          "key_id": "alias/aws/ssm",
+          "name": "/shop/prod/legacy-api-key",
+          "overwrite": null,
+          "region": "ap-northeast-1",
+          "tags": {},
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop"
+          },
+          "tier": "Standard",
+          "type": "SecureString",
+          "value": "legacy-secret-not-shown",
+          "value_wo": null,
+          "value_wo_version": null,
+          "version": 3
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {
+          "tags": {},
+          "tags_all": {},
+          "value": true
+        },
+        "after_sensitive": false
+      },
+      "action_reason": "delete_because_no_resource_config"
+    },
+    {
+      "address": "data.aws_iam_policy_document.assets_read",
+      "mode": "data",
+      "type": "aws_iam_policy_document",
+      "name": "assets_read",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "read"
+        ],
+        "before": null,
+        "after": {
+          "override_policy_documents": null,
+          "policy_id": null,
+          "source_policy_documents": null,
+          "statement": [
+            {
+              "actions": [
+                "s3:GetObject"
+              ],
+              "condition": [],
+              "effect": "Allow",
+              "not_actions": null,
+              "not_principals": [],
+              "not_resources": null,
+              "principals": [
+                {
+                  "identifiers": [
+                    "cloudfront.amazonaws.com"
+                  ],
+                  "type": "Service"
+                }
+              ],
+              "sid": "CloudFrontRead"
+            }
+          ],
+          "version": null
+        },
+        "after_unknown": {
+          "id": true,
+          "json": true,
+          "minified_json": true,
+          "statement": [
+            {
+              "actions": [
+                false
+              ],
+              "condition": [],
+              "principals": [
+                {
+                  "identifiers": [
+                    false
+                  ]
+                }
+              ],
+              "resources": true
+            }
+          ]
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "statement": [
+            {
+              "actions": [
+                false
+              ],
+              "condition": [],
+              "not_principals": [],
+              "principals": [
+                {
+                  "identifiers": [
+                    false
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "action_reason": "read_because_config_unknown"
+    },
+    {
+      "address": "module.legacy_cache.aws_elasticache_cluster.this",
+      "module_address": "module.legacy_cache",
+      "mode": "managed",
+      "type": "aws_elasticache_cluster",
+      "name": "this",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "delete"
+        ],
+        "before": {
+          "arn": "arn:aws:elasticache:ap-northeast-1:123456789012:cluster:shop-session",
+          "availability_zone": "ap-northeast-1a",
+          "cache_nodes": [
+            {
+              "address": "shop-session.abc123.0001.apne1.cache.amazonaws.com",
+              "availability_zone": "ap-northeast-1a",
+              "id": "0001",
+              "outpost_arn": "",
+              "port": 6379
+            }
+          ],
+          "cluster_id": "shop-session",
+          "engine": "redis",
+          "engine_version": "7.1",
+          "id": "shop-session",
+          "maintenance_window": "sun:20:00-sun:21:00",
+          "node_type": "cache.t4g.small",
+          "num_cache_nodes": 1,
+          "parameter_group_name": "default.redis7",
+          "port": 6379,
+          "region": "ap-northeast-1",
+          "security_group_ids": [
+            "sg-0ca1ca2ca3ca4ca5c"
+          ],
+          "snapshot_retention_limit": 0,
+          "subnet_group_name": "shop-prod-cache",
+          "tags": {
+            "Name": "shop-session"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-session"
+          }
+        },
+        "after": null,
+        "after_unknown": {},
+        "before_sensitive": {
+          "cache_nodes": [
+            {}
+          ],
+          "security_group_ids": [
+            false
+          ],
+          "tags": {},
+          "tags_all": {}
+        },
+        "after_sensitive": false
+      },
+      "action_reason": "delete_because_no_module"
+    },
+    {
+      "address": "module.vpc.aws_route_table_association.private[\"ap-northeast-1d\"]",
+      "module_address": "module.vpc",
+      "mode": "managed",
+      "type": "aws_route_table_association",
+      "name": "private",
+      "index": "ap-northeast-1d",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "gateway_id": null,
+          "region": "ap-northeast-1",
+          "route_table_id": "rtb-0abc1234def567890",
+          "timeouts": null
+        },
+        "after_unknown": {
+          "id": true,
+          "subnet_id": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {}
+      }
+    },
+    {
+      "address": "module.vpc.aws_subnet.private[\"ap-northeast-1d\"]",
+      "module_address": "module.vpc",
+      "mode": "managed",
+      "type": "aws_subnet",
+      "name": "private",
+      "index": "ap-northeast-1d",
+      "provider_name": "registry.terraform.io/hashicorp/aws",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "before": null,
+        "after": {
+          "assign_ipv6_address_on_creation": false,
+          "availability_zone": "ap-northeast-1d",
+          "cidr_block": "10.20.13.0/24",
+          "customer_owned_ipv4_pool": null,
+          "enable_dns64": false,
+          "enable_lni_at_device_index": null,
+          "enable_resource_name_dns_a_record_on_launch": false,
+          "enable_resource_name_dns_aaaa_record_on_launch": false,
+          "ipv6_cidr_block": null,
+          "ipv6_native": false,
+          "map_customer_owned_ip_on_launch": null,
+          "map_public_ip_on_launch": false,
+          "outpost_arn": null,
+          "region": "ap-northeast-1",
+          "tags": {
+            "Name": "shop-prod-private-ap-northeast-1d",
+            "Tier": "private"
+          },
+          "tags_all": {
+            "Env": "prod",
+            "ManagedBy": "terraform",
+            "Service": "shop",
+            "Name": "shop-prod-private-ap-northeast-1d",
+            "Tier": "private"
+          },
+          "timeouts": null,
+          "vpc_id": "vpc-0123456789abcdef0"
+        },
+        "after_unknown": {
+          "tags": {},
+          "tags_all": {},
+          "arn": true,
+          "availability_zone_id": true,
+          "id": true,
+          "ipv6_cidr_block_association_id": true,
+          "owner_id": true,
+          "private_dns_hostname_type_on_launch": true
+        },
+        "before_sensitive": false,
+        "after_sensitive": {
+          "tags": {},
+          "tags_all": {}
+        }
+      }
+    }
+  ],
+  "output_changes": {
+    "alb_dns_name": {
+      "actions": [
+        "no-op"
+      ],
+      "before": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com",
+      "after": "shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com",
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "assets_bucket_arn": {
+      "actions": [
+        "create"
+      ],
+      "before": null,
+      "after_unknown": true,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "bastion_public_ip": {
+      "actions": [
+        "update"
+      ],
+      "before": "198.51.100.24",
+      "after_unknown": true,
+      "before_sensitive": false,
+      "after_sensitive": false
+    },
+    "database_url": {
+      "actions": [
+        "update"
+      ],
+      "before": "postgres://shop_admin:old@shop-prod:5432/shop",
+      "after": "postgres://shop_admin:new@shop-prod:5432/shop",
+      "after_unknown": false,
+      "before_sensitive": true,
+      "after_sensitive": true
+    },
+    "worker_instance_ids": {
+      "actions": [
+        "update"
+      ],
+      "before": [
+        "i-0d1e2f3a4b5c60701",
+        "i-0d1e2f3a4b5c60702",
+        "i-0c1d2e3f4a5b60729"
+      ],
+      "after": [
+        "i-0d1e2f3a4b5c60701",
+        "i-0d1e2f3a4b5c60702"
+      ],
+      "after_unknown": false,
+      "before_sensitive": false,
+      "after_sensitive": false
+    }
+  },
+  "relevant_attributes": [
+    {
+      "resource": "aws_db_instance.main",
+      "attribute": [
+        "backup_retention_period"
+      ]
+    }
+  ],
+  "timestamp": "2026-12-15T03:21:08Z",
+  "applyable": true,
+  "complete": true,
+  "errored": false
 }

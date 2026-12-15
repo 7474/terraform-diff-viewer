@@ -1,28 +1,129 @@
-const operations = ["create", "update", "delete", "import", "forget", "replace", "read"];
+import { changedLeafCount, diffValue } from "./diff.js";
 
-function maskValue(value, sensitive, unknown) {
-  if (sensitive === true) return "(sensitive value)";
-  if (unknown === true) return "(known after apply)";
+export const operations = ["create", "update", "delete", "replace", "import", "move", "forget", "read"];
 
-  const isArray = Array.isArray(value) || Array.isArray(unknown);
-  const isObject = value !== null && typeof value === "object";
-  const hasUnknown = unknown !== null && typeof unknown === "object";
-  if (!isObject && !hasUnknown) return value;
+const deleteReasons = {
+  delete_because_no_resource_config: (rc) => `because ${rc.address} is not in configuration`,
+  delete_because_no_module: (rc) => `because ${rc.module_address ?? "its module"} is not in configuration`,
+  delete_because_wrong_repetition: () => "because the resource's count / for_each setting no longer matches this instance key",
+  delete_because_count_index: (rc) => `because index [${rc.index}] is out of range for count`,
+  delete_because_each_key: (rc) => `because key [${JSON.stringify(rc.index)}] is not in for_each map`,
+  delete_because_no_move_target: (rc) => `because ${rc.previous_address ?? rc.address} was moved to ${rc.address}, which is not in configuration`,
+};
 
-  if (isArray) {
-    return Array.from({ length: Math.max(value?.length ?? 0, unknown?.length ?? 0) }, (_, i) =>
-      maskValue(value?.[i], sensitive?.[i], unknown?.[i])
-    );
+const readReasons = {
+  read_because_config_unknown: "config refers to values not yet known",
+  read_because_dependency_pending: "depends on a resource or a module with changes pending",
+  read_because_check_nested: "the data source is used in a check block",
+};
+
+function describe(rc, actions) {
+  const reason = rc.action_reason;
+  const notes = [];
+  let marker = " ";
+  let action = "noop";
+  let sentence;
+  if (actions.includes("create") && actions.includes("delete")) {
+    action = "replace";
+    marker = actions[0] === "create" ? "+/-" : "-/+";
+    sentence = reason === "replace_because_tainted" ? "is tainted, so it must be replaced" :
+      reason === "replace_by_request" ? "will be replaced, as requested" : "must be replaced";
+    notes.push(actions[0] === "create" ? "create replacement and then destroy" : "destroy and then create replacement");
+  } else if (actions.includes("create")) {
+    action = "create"; marker = "+"; sentence = "will be created";
+  } else if (actions.includes("update")) {
+    action = "update"; marker = "~"; sentence = "will be updated in-place";
+  } else if (actions.includes("delete")) {
+    action = "delete"; marker = "-"; sentence = "will be destroyed";
+    if (deleteReasons[reason]) notes.push(deleteReasons[reason](rc));
+  } else if (actions.includes("read")) {
+    action = "read"; marker = "<="; sentence = "will be read during apply";
+    if (readReasons[reason]) notes.push(readReasons[reason]);
+  } else if (actions.includes("forget")) {
+    action = "forget"; marker = "."; sentence = "will no longer be managed by Terraform, but will not be destroyed";
+  } else if (rc.change?.importing) {
+    action = "import"; sentence = "will be imported";
+  } else if (rc.previous_address && rc.previous_address !== rc.address) {
+    action = "move"; sentence = `has moved to ${rc.address}`;
+  } else {
+    sentence = "has no changes";
   }
-  const keys = new Set([
-    ...Object.keys(isObject ? value : {}),
-    ...Object.keys(hasUnknown ? unknown : {}),
-  ]);
-  const entries = [...keys].map((key) => [
-    key,
-    maskValue(value?.[key], sensitive?.[key], unknown?.[key]),
-  ]);
-  return Object.fromEntries(entries);
+
+  if (rc.change?.importing && action !== "import") {
+    notes.push(`imported from ${JSON.stringify(rc.change.importing.id ?? rc.change.importing.identity ?? "")}`);
+  }
+  if (rc.previous_address && rc.previous_address !== rc.address && action !== "move") {
+    notes.push(`moved from ${rc.previous_address}`);
+  }
+  if (rc.deposed) notes.unshift(`deposed object ${rc.deposed}`);
+  return { action, marker, sentence, notes };
+}
+
+function kindsOf(change, actions, rc) {
+  const kinds = [];
+  if (actions.includes("create")) kinds.push("create");
+  if (actions.includes("update")) kinds.push("update");
+  if (actions.includes("delete")) kinds.push("delete");
+  if (actions.includes("create") && actions.includes("delete")) kinds.push("replace");
+  if (change.importing != null) kinds.push("import");
+  if (rc.previous_address && rc.previous_address !== rc.address) kinds.push("move");
+  if (actions.includes("forget")) kinds.push("forget");
+  if (actions.includes("read")) kinds.push("read");
+  return kinds;
+}
+
+function diffChange(key, change) {
+  return diffValue(key, change.before, change.after, {
+    beforeSensitive: change.before_sensitive,
+    afterSensitive: change.after_sensitive,
+    afterUnknown: change.after_unknown,
+    replacePaths: new Set((change.replace_paths ?? []).map((path) => JSON.stringify(path))),
+  });
+}
+
+function resourceEntry(rc, id) {
+  const change = rc.change ?? {};
+  const actions = Array.isArray(change.actions) ? change.actions : [];
+  const kinds = kindsOf(change, actions, rc);
+  if (!kinds.length) return null;
+  const description = describe(rc, actions);
+  // A forgotten object stays as it is, so show it unchanged instead of deleted.
+  const diff = diffChange(null, description.action === "forget" ?
+    { ...change, after: change.before, after_sensitive: change.before_sensitive, after_unknown: {} } : change);
+  return {
+    id,
+    address: rc.address ?? "(unknown resource)",
+    previousAddress: rc.previous_address,
+    mode: rc.mode ?? "managed",
+    type: rc.type ?? "",
+    name: rc.name ?? "",
+    kinds,
+    ...description,
+    changed: changedLeafCount(diff),
+    diff,
+  };
+}
+
+function driftEntry(rc, id) {
+  const change = rc.change ?? {};
+  const actions = Array.isArray(change.actions) ? change.actions : [];
+  if (!actions.length || actions.every((action) => action === "no-op")) return null;
+  const deleted = actions.includes("delete");
+  const diff = diffChange(null, change);
+  return {
+    id,
+    address: rc.address ?? "(unknown resource)",
+    mode: rc.mode ?? "managed",
+    type: rc.type ?? "",
+    name: rc.name ?? "",
+    kinds: [deleted ? "delete" : "update"],
+    action: deleted ? "delete" : "update",
+    marker: deleted ? "-" : "~",
+    sentence: deleted ? "has been deleted" : "has changed",
+    notes: [],
+    changed: changedLeafCount(diff),
+    diff,
+  };
 }
 
 export function preparePlan(plan) {
@@ -35,22 +136,36 @@ export function preparePlan(plan) {
 
   const counts = Object.fromEntries(operations.map((operation) => [operation, 0]));
   const resources = [];
-  for (const resource of plan.resource_changes ?? []) {
-    const change = resource.change ?? {};
-    const actions = Array.isArray(change.actions) ? change.actions : [];
-    const kinds = operations.filter((op) =>
-      op === "import" ? change.importing != null :
-      op === "replace" ? actions.includes("create") && actions.includes("delete") :
-      actions.includes(op)
-    );
-    if (!kinds.length) continue;
-    for (const kind of kinds) counts[kind]++;
-    resources.push({
-      address: resource.address ?? "(unknown resource)",
-      kinds,
-      before: maskValue(change.before, change.before_sensitive, false),
-      after: maskValue(change.after, change.after_sensitive, change.after_unknown),
-    });
+  for (const rc of plan.resource_changes ?? []) {
+    const entry = resourceEntry(rc, `r${resources.length}`);
+    if (!entry) continue;
+    for (const kind of entry.kinds) counts[kind]++;
+    resources.push(entry);
   }
-  return { counts, resources };
+
+  const outputs = [];
+  for (const [name, change] of Object.entries(plan.output_changes ?? {})) {
+    const actions = Array.isArray(change?.actions) ? change.actions : [];
+    const action = actions.includes("create") ? "create" : actions.includes("delete") ? "delete" :
+      actions.includes("update") ? "update" : null;
+    if (!action) continue;
+    outputs.push({ name, action, diff: diffChange(name, change) });
+  }
+
+  const drift = (Array.isArray(plan.resource_drift) ? plan.resource_drift : [])
+    .map((rc, index) => driftEntry(rc, `d${index}`))
+    .filter(Boolean);
+
+  return {
+    meta: {
+      terraformVersion: plan.terraform_version,
+      formatVersion: plan.format_version,
+      errored: plan.errored === true,
+      applyable: plan.applyable,
+    },
+    counts,
+    resources,
+    outputs,
+    drift,
+  };
 }

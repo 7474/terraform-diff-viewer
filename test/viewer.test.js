@@ -1,28 +1,119 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { preparePlan } from "../src/index.js";
-import { renderInteractiveHtml, renderStaticHtml } from "../src/html.js";
+import { renderInteractiveHtml, renderMarkdown, renderStaticHtml } from "../src/html.js";
+import { lineText, outputLines, resourceBodyLines, resourceLines } from "../src/lines.js";
 
 const resource = (address, actions, extra = {}) => ({
-  address, change: { actions, before: null, after: {}, ...extra },
+  address, type: "t", name: "n", change: { actions, before: null, after: {}, ...extra },
 });
+const body = (change, options) => resourceBodyLines(preparePlan({ resource_changes: [resource("t.n", ["update"], change)] })
+  .resources[0].diff, options).map(lineText).join("\n");
+const realPlan = JSON.parse(readFileSync(new URL("./fixtures/terraform-data-plan.json", import.meta.url), "utf8"));
+const samplePlan = JSON.parse(readFileSync(new URL("../demo/terraform-plan.json", import.meta.url), "utf8"));
 
-test("counts changes, including imports, removals and replacements", () => {
+test("counts changes, including imports, moves, removals and replacements", () => {
   const data = preparePlan({ resource_changes: [
     resource("create", ["create"]),
     resource("update", ["update"]),
     resource("delete", ["delete"]),
     resource("import", ["no-op"], { importing: { id: "id" } }),
+    { ...resource("moved", ["no-op"]), previous_address: "old" },
     resource("remove", ["forget"]),
     resource("replacement", ["delete", "create"]),
     resource("unchanged", ["no-op"]),
     resource("read", ["read"]),
   ] });
-  assert.deepEqual(data.counts, { create: 2, update: 1, delete: 2, import: 1, forget: 1, replace: 1, read: 1 });
-  assert.equal(data.resources.length, 7);
-  assert.deepEqual(data.resources.find((r) => r.address === "replacement").kinds, ["create", "delete", "replace"]);
+  assert.deepEqual(data.counts, { create: 2, update: 1, delete: 2, replace: 1, import: 1, move: 1, forget: 1, read: 1 });
+  assert.equal(data.resources.length, 8);
+  assert.equal(data.resources.find((r) => r.address === "replacement").marker, "-/+");
   assert.throws(() => preparePlan({ resource_changes: {} }), /resource_changes/);
+});
+
+test("renders a real Terraform plan like terraform show", () => {
+  const data = preparePlan(realPlan);
+  const text = (address) => resourceLines(data.resources.find((r) => r.address === address)).map(lineText).join("\n");
+  assert.equal(text("terraform_data.a"), [
+    "   # terraform_data.a will be updated in-place",
+    ' ~ resource "terraform_data" "a" {',
+    '       id     = "b7fce51d-e5e9-71d7-8efc-fffcdb7e2c92"',
+    "     ~ input  = {",
+    '         ~ name = "a" -> "b"',
+    "         ~ tags = {",
+    '             ~ Env  = "dev" -> "prd"',
+    '             + Team = "x"',
+    "           }",
+    "       }",
+    "     ~ output = {",
+    '         - name = "a"',
+    "         - tags = {",
+    '             - Env = "dev"',
+    "           }",
+    "       } -> (known after apply)",
+    "   }",
+  ].join("\n"));
+  assert.match(text("terraform_data.b"), /-\/\+ resource "terraform_data" "b"/);
+  assert.match(text("terraform_data.b"), /~ triggers_replace = "a" -> "b"  # forces replacement/);
+  assert.match(text("terraform_data.c2"), /terraform_data\.c has moved to terraform_data\.c2/);
+  assert.match(text("terraform_data.d"), /will no longer be managed by Terraform, but will not be destroyed/);
+  assert.doesNotMatch(text("terraform_data.d"), /-> null/);
+  assert.equal(outputLines(data.outputs).map(lineText).at(-1), " ~ s = (sensitive value)");
+});
+
+test("shows only changed attributes, with identifying ones as context", () => {
+  const text = body({
+    before: { id: "i-1", ami: "ami-1", instance_type: "t3.micro", monitoring: true, tags: { Name: "web" } },
+    after: { id: "i-1", ami: "ami-1", instance_type: "t3.small", monitoring: true, tags: { Name: "web", Env: "prod" } },
+  });
+  assert.match(text, /^ {3}id {12}= "i-1"$/m);
+  assert.match(text, /~ instance_type = "t3.micro" -> "t3.small"/);
+  assert.match(text, /\+ Env = "prod"/);
+  assert.match(text, /# \(2 unchanged attributes hidden\)/);
+  assert.doesNotMatch(text, /ami-1/);
+  assert.match(body({ before: { a: 1, b: 2 }, after: { a: 1, b: 3 } }, { showUnchanged: true }), /a = 1/);
+});
+
+test("renders nested blocks, sets, JSON strings and multi-line strings readably", () => {
+  const rule = (port, cidr) => ({ from_port: port, to_port: port, protocol: "tcp", cidr_blocks: [cidr] });
+  const sg = body({
+    before: { ingress: [rule(22, "203.0.113.0/24"), rule(443, "0.0.0.0/0")] },
+    after: { ingress: [rule(443, "0.0.0.0/0"), rule(80, "0.0.0.0/0")] },
+  });
+  assert.match(sg, /- ingress \{\n.*- cidr_blocks/);
+  assert.match(sg, /\+ ingress \{/);
+  assert.match(sg, /# \(1 unchanged block hidden\)/);
+
+  const policy = (actions) => JSON.stringify({ Version: "2012-10-17", Statement: [{ Effect: "Allow", Action: actions }] });
+  const json = body({ before: { policy: policy(["s3:GetObject"]) }, after: { policy: policy(["s3:GetObject", "s3:PutObject"]) } });
+  assert.match(json, /~ policy = jsonencode\(/);
+  assert.match(json, /\+ "s3:PutObject",/);
+
+  const heredoc = body({ before: { code: "a\nb\nc\n" }, after: { code: "a\nB\nc\n" } });
+  assert.match(heredoc, /~ code = <<-EOT\n\s+a\n\s+- b\n\s+\+ B\n\s+c/);
+
+  const typeChange = body({ before: { r: JSON.stringify({ Resource: "x" }) }, after: { r: JSON.stringify({ Resource: ["x", "y"] }) } });
+  assert.match(typeChange, /~ "Resource" = "x" -> \[\n\s+\+ "x",\n\s+\+ "y",/);
+});
+
+test("marks attributes that force replacement and summarizes destroyed resources", () => {
+  const data = preparePlan({ resource_changes: [
+    { ...resource("aws_instance.a", ["delete", "create"], {
+      before: { ami: "ami-1", id: "i-1" }, after: { ami: "ami-2" }, after_unknown: { id: true },
+      replace_paths: [["ami"]],
+    }), action_reason: "replace_because_cannot_update" },
+    { ...resource("aws_instance.b[2]", ["delete"], {
+      before: { arn: "arn:b", id: "i-2", ami: "ami-1", ebs_block_device: [{ size: 1 }] }, after: null,
+    }), index: 2, action_reason: "delete_because_count_index" },
+  ] });
+  const [replaced, deleted] = data.resources;
+  assert.match(resourceBodyLines(replaced.diff).map(lineText).join("\n"), /~ ami = "ami-1" -> "ami-2"  # forces replacement/);
+  assert.deepEqual(deleted.notes, ["because index [2] is out of range for count"]);
+  const compact = resourceBodyLines(deleted.diff).map(lineText).join("\n");
+  assert.match(compact, /- id {2}= "i-2" -> null/);
+  assert.match(compact, /# \(1 other attribute hidden\)\n.*# \(1 other block hidden\)/);
+  assert.match(resourceBodyLines(deleted.diff, { showUnchanged: true }).map(lineText).join("\n"), /- ami\s+= "ami-1" -> null/);
 });
 
 test("masks sensitive values and includes nested unknown values", () => {
@@ -33,29 +124,44 @@ test("masks sensitive values and includes nested unknown values", () => {
     after_sensitive: { secret: true },
     after_unknown: { nested: [{ id: true }], later: true },
   })] };
-  const data = preparePlan(plan);
-  assert.deepEqual(data.resources[0].after, {
-    secret: "(sensitive value)", nested: [{ value: "visible", id: "(known after apply)" }], later: "(known after apply)",
-  });
-  for (const html of [renderStaticHtml(plan), renderInteractiveHtml(plan)]) {
-    for (const secret of ["before-secret", "array-secret", "after-secret"]) assert.ok(!html.includes(secret));
-    assert.match(html, /sensitive value/);
-    assert.match(html, /known after apply/);
+  for (const output of [renderStaticHtml(plan), renderInteractiveHtml(plan), renderMarkdown(plan),
+    renderMarkdown(plan, { showUnchanged: true }), renderStaticHtml(realPlan), renderMarkdown(samplePlan)]) {
+    for (const secret of ["before-secret", "array-secret", "after-secret", "secret2", "not-shown", "shop_admin:new"]) {
+      assert.ok(!output.includes(secret), secret);
+    }
+    assert.match(output, /sensitive value/);
   }
+  assert.match(renderMarkdown(plan), /\+ later\s+= \(known after apply\)/);
+  assert.match(renderMarkdown(plan), /\+ id\s+= \(known after apply\)/);
 });
 
-test("escapes untrusted addresses and values in both HTML formats", () => {
+test("escapes untrusted addresses and values in all formats", () => {
   const attack = "</script><script>alert(1)</script>";
   const plan = { resource_changes: [resource(attack, ["create"], { after: { value: attack } })] };
   for (const html of [renderStaticHtml(plan), renderInteractiveHtml(plan)]) {
     assert.ok(!html.includes(attack));
     assert.match(html, /&lt;\/script&gt;/);
   }
+  const markdown = renderMarkdown(plan);
+  assert.ok(!markdown.includes(`<summary><code>+</code> ${attack}`));
+  assert.match(markdown, /<code>&lt;\/script&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/code> will be created/);
 });
 
-test("CLI reads standard input and emits a static fragment", () => {
-  const input = JSON.stringify({ resource_changes: [resource("example", ["create"])] });
-  const html = execFileSync(process.execPath, ["src/cli.js", "--format", "static"], { input, encoding: "utf8" });
-  assert.match(html, /Create: example/);
+test("Markdown output uses diff blocks that GitHub highlights", () => {
+  const markdown = renderMarkdown(samplePlan);
+  assert.match(markdown, /\*\*Plan: 1 to import, 8 to add, 7 to change, 6 to destroy, 1 to forget\.\*\*/);
+  assert.match(markdown, /> \[!WARNING\]\n> \*\*6 resources will be destroyed or replaced\*\*/);
+  assert.match(markdown, /```diff\n {4}# aws_instance\.web will be updated in-place\n! ~ resource "aws_instance" "web" \{/);
+  assert.match(markdown, /^! {5}~ instance_type = "t3\.medium" -> "t3\.large"$/m);
+  assert.match(markdown, /^!-\/\+ resource "aws_ecs_task_definition" "app" \{$/m);
+});
+
+test("CLI reads standard input and emits each format", () => {
+  const input = JSON.stringify({ resource_changes: [resource("example", ["create"], { after: { a: 1 } })] });
+  const run = (format) => execFileSync(process.execPath, ["src/cli.js", "--format", format], { input, encoding: "utf8" });
+  const html = run("static");
+  assert.match(html, /example/);
   assert.doesNotMatch(html, /<script/);
+  assert.match(run("markdown"), /\+ resource "t" "n" \{\n\+ {5}\+ a = 1/);
+  assert.match(run("interactive"), /^<!doctype html>/);
 });

@@ -17,6 +17,8 @@ export function renderInteractiveHtml(plan) {
     .replace(/<\/script/gi, "<\\/script");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Terraform plan</title>
-<style>body{font-family:system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem}pre{overflow:auto;background:#f4f4f4;padding:1rem}details{margin:.75rem 0}summary{cursor:pointer;overflow-wrap:anywhere}input,select{font:inherit}</style></head>
+<style>body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5rem 1rem 3rem}@media (prefers-color-scheme:dark){body{background:#0d1117}}</style></head>
 <body><main id="viewer">${markup}</main><script id="viewer-data" type="application/json">${json}</script><script>${bundle}</script></body></html>`;
 }
+
+export { renderMarkdown } from "./markdown.js";
