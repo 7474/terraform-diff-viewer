@@ -2,6 +2,8 @@
 
 Terraformのplanとapply結果を、集計からリソースごとの変更前後へドリルダウンして確認するビューワです。入力は `terraform show -json` の出力（JSONプラン）か、`terraform plan` / `terraform show` のテキスト出力です。
 
+**デモ: <https://7474.github.io/terraform-diff-viewer/>**（plan・apply結果の各出力形式）
+
 ## CLI
 
 Node.js 18以降が必要です。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
