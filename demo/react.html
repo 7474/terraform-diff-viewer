@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Terraform plan — React component</title>
+<style>body{font-family:system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem}pre{overflow:auto;background:#f4f4f4;padding:1rem}details{margin:.75rem 0}summary{cursor:pointer;overflow-wrap:anywhere}</style></head>
+<body><main><section class="terraform-diff-viewer"><h2>Terraform plan</h2><p>6 changed resource(s)</p><ul><li>Create: 1</li><li>Change: 1</li><li>Delete: 1</li><li>Import: 1</li><li>Remove: 1</li><li>Replace: 0</li><li>Read: 1</li></ul><h3>Resources</h3><details><summary>Change: aws_instance.web</summary><h4>Before</h4><pre>{
+  &quot;ami&quot;: &quot;ami-0123456789abcdef0&quot;,
+  &quot;instance_type&quot;: &quot;t3.micro&quot;,
+  &quot;password&quot;: &quot;(sensitive value)&quot;
+}</pre><h4>After</h4><pre>{
+  &quot;ami&quot;: &quot;ami-0123456789abcdef0&quot;,
+  &quot;instance_type&quot;: &quot;t3.small&quot;,
+  &quot;password&quot;: &quot;(sensitive value)&quot;,
+  &quot;id&quot;: &quot;(known after apply)&quot;
+}</pre></details><details><summary>Create: aws_s3_bucket.logs</summary><h4>Before</h4><pre>null</pre><h4>After</h4><pre>{
+  &quot;bucket&quot;: &quot;example-app-logs&quot;,
+  &quot;region&quot;: &quot;ap-northeast-1&quot;
+}</pre></details><details><summary>Delete: aws_security_group.legacy</summary><h4>Before</h4><pre>{
+  &quot;name&quot;: &quot;legacy&quot;,
+  &quot;description&quot;: &quot;Deprecated security group&quot;
+}</pre><h4>After</h4><pre>null</pre></details><details><summary>Import: aws_iam_role.imported</summary><h4>Before</h4><pre>null</pre><h4>After</h4><pre>{
+  &quot;name&quot;: &quot;existing-application-role&quot;
+}</pre></details><details><summary>Remove: aws_instance.retired</summary><h4>Before</h4><pre>{
+  &quot;id&quot;: &quot;i-example123&quot;,
+  &quot;instance_type&quot;: &quot;t3.nano&quot;
+}</pre><h4>After</h4><pre>null</pre></details><details><summary>Read: data.aws_region.current</summary><h4>Before</h4><pre>null</pre><h4>After</h4><pre>{
+  &quot;name&quot;: &quot;ap-northeast-1&quot;
+}</pre></details></section></main></body></html>

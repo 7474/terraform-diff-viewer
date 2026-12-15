@@ -30,6 +30,36 @@ const view = React.createElement(TerraformDiffViewer, { plan });
 
 `interactive={false}` で検索・フィルタを省略できます。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)` も利用できます。後者はビルド済みのブラウザ用バンドルを必要とします。
 
+## 差分の例とデモ
+
+たとえば、EC2インスタンスのサイズ変更は次のように表示されます。
+
+```diff
+aws_instance.web
+  instance_type:
+-   "t3.micro"
++   "t3.small"
+```
+
+このほか、サンプルプランには作成、削除、インポート、リムーブ、読み取りも含まれます。実際に生成した各出力を `demo/` に用意しました。
+
+- [GitHub Pagesのデモ一覧](https://7474.github.io/terraform-diff-viewer/)
+- [静的HTML断片](demo/static.html) — Markdownに貼り付ける出力
+- [単一HTML](demo/interactive.html) — 検索・操作フィルタ付き。ダウンロードしてブラウザで開けます
+- [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
+- [Reactでの利用例](demo/react-example.jsx)
+- [入力サンプルプラン](demo/terraform-plan.json)
+
+デモを再生成するには、リポジトリのルートで次を実行します。
+
+```sh
+npm ci
+npm run build
+npm run demo
+```
+
+GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします。初回はリポジトリ設定の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にしてください。
+
 ## 集計と機密情報
 
 作成、変更、削除、インポート、リムーブ（Terraformの `forget`）、置換、読み取りをリソース単位で集計します。置換は作成・削除と置換のそれぞれに、インポートを伴う変更はインポートとその操作のそれぞれに計上されます。変更のないリソースはインポートを除き表示しません。

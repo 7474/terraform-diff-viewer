@@ -14,6 +14,7 @@
   "scripts": {
     "build": "esbuild src/browser.js --bundle --minify --platform=browser --outfile=dist/viewer.js",
     "test": "npm run build && node --test",
+    "demo": "node demo/generate.js",
     "prepack": "npm run build"
   },
   "dependencies": {
