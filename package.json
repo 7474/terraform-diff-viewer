@@ -2,6 +2,24 @@
   "name": "terraform-diff-viewer",
   "version": "1.0.0",
   "description": "Review Terraform plans and apply results as HTML, Markdown or a React component",
+  "keywords": [
+    "terraform",
+    "plan",
+    "apply",
+    "diff",
+    "viewer",
+    "react",
+    "markdown",
+    "pull-request"
+  ],
+  "homepage": "https://7474.github.io/terraform-diff-viewer/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/7474/terraform-diff-viewer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/7474/terraform-diff-viewer/issues"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.js",
@@ -30,5 +48,8 @@
     "github-markdown-css": "5.9.0",
     "marked": "18.4.2"
   },
-  "license": "ISC"
+  "license": "ISC",
+  "publishConfig": {
+    "access": "public"
+  }
 }
