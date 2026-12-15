@@ -1,0 +1,106 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.9.0",
+  "resource_changes": [
+    {
+      "address": "aws_instance.web",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "web",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "ami": "ami-0123456789abcdef0",
+          "instance_type": "t3.micro",
+          "password": "sample-value-not-for-production"
+        },
+        "after": {
+          "ami": "ami-0123456789abcdef0",
+          "instance_type": "t3.small",
+          "password": "sample-value-not-for-production",
+          "id": "known after apply"
+        },
+        "before_sensitive": {
+          "password": true
+        },
+        "after_sensitive": {
+          "password": true
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    },
+    {
+      "address": "aws_s3_bucket.logs",
+      "mode": "managed",
+      "type": "aws_s3_bucket",
+      "name": "logs",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "bucket": "example-app-logs",
+          "region": "ap-northeast-1"
+        }
+      }
+    },
+    {
+      "address": "aws_security_group.legacy",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "legacy",
+      "change": {
+        "actions": ["delete"],
+        "before": {
+          "name": "legacy",
+          "description": "Deprecated security group"
+        },
+        "after": null
+      }
+    },
+    {
+      "address": "aws_iam_role.imported",
+      "mode": "managed",
+      "type": "aws_iam_role",
+      "name": "imported",
+      "change": {
+        "actions": ["no-op"],
+        "before": null,
+        "after": {
+          "name": "existing-application-role"
+        },
+        "importing": {
+          "id": "existing-application-role"
+        }
+      }
+    },
+    {
+      "address": "aws_instance.retired",
+      "mode": "managed",
+      "type": "aws_instance",
+      "name": "retired",
+      "change": {
+        "actions": ["forget"],
+        "before": {
+          "id": "i-example123",
+          "instance_type": "t3.nano"
+        },
+        "after": null
+      }
+    },
+    {
+      "address": "data.aws_region.current",
+      "mode": "data",
+      "type": "aws_region",
+      "name": "current",
+      "change": {
+        "actions": ["read"],
+        "before": null,
+        "after": {
+          "name": "ap-northeast-1"
+        }
+      }
+    }
+  ]
+}
