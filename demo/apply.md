@@ -530,7 +530,7 @@ with aws_s3_bucket.assets, on storage.tf line 1
 
 </details>
 
-<details><summary>✅ <code>+</code> <code>module.vpc.aws_route_table_association.private[&quot;ap-northeast-1d&quot;]</code> Creation complete after 1s <sub>id=rtbassoc-0a9b8c7d6e5f40312</sub></summary>
+<details><summary>✅ <code>+</code> <code>module.vpc.aws_route_table_association.private["ap-northeast-1d"]</code> Creation complete after 1s <sub>id=rtbassoc-0a9b8c7d6e5f40312</sub></summary>
 
 ```diff
    # module.vpc.aws_route_table_association.private["ap-northeast-1d"] will be created
@@ -544,7 +544,7 @@ with aws_s3_bucket.assets, on storage.tf line 1
 
 </details>
 
-<details><summary>✅ <code>+</code> <code>module.vpc.aws_subnet.private[&quot;ap-northeast-1d&quot;]</code> Creation complete after 11s <sub>id=subnet-0d4e5f6a7b8c9d0e1</sub></summary>
+<details><summary>✅ <code>+</code> <code>module.vpc.aws_subnet.private["ap-northeast-1d"]</code> Creation complete after 11s <sub>id=subnet-0d4e5f6a7b8c9d0e1</sub></summary>
 
 ```diff
    # module.vpc.aws_subnet.private["ap-northeast-1d"] will be created

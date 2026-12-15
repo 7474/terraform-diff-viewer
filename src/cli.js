@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from "node:fs";
-import { renderInteractiveHtml, renderMarkdown, renderStaticHtml } from "./html.js";
+import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "./html.js";
 
 function main(args) {
   let format = "interactive";
@@ -11,7 +11,7 @@ function main(args) {
     const arg = args[i];
     if (arg === "--help" || arg === "-h") {
       console.log([
-        "Usage: terraform-diff-viewer [--format interactive|static|markdown] [-o output] [--plan plan.json] [input]",
+        "Usage: terraform-diff-viewer [--format interactive|static|markdown|markdown-html] [-o output] [--plan plan.json] [input]",
         "",
         "input is one of:",
         "  the JSON of `terraform show -json <planfile>`, or the text of `terraform plan`",
@@ -32,7 +32,12 @@ function main(args) {
       input = arg;
     }
   }
-  const renderers = { interactive: renderInteractiveHtml, static: renderStaticHtml, markdown: renderMarkdown };
+  const renderers = {
+    interactive: renderInteractiveHtml,
+    static: renderStaticHtml,
+    markdown: renderMarkdown,
+    "markdown-html": renderMarkdownHtml,
+  };
   if (!renderers[format]) throw new Error(`Unknown format: ${format}`);
   // A plan (JSON or text), or the output of `terraform apply` (JSON lines or text).
   const result = renderers[format](readFileSync(input ?? 0, "utf8"), { plan });

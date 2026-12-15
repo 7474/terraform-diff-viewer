@@ -1,4 +1,4 @@
-import { changedLeafCount, diffValue } from "./diff.js";
+import { changedKeys, changedLeafCount, diffValue } from "./diff.js";
 import { isPlanText, parsePlanText } from "./text.js";
 import { isApplyLog, parseApplyLog, resultOf } from "./apply.js";
 
@@ -104,6 +104,7 @@ function resourceEntry(rc, id) {
     kinds,
     ...description,
     changed: diff ? changedLeafCount(diff) : 0,
+    changedKeys: diff ? changedKeys(diff) : [],
     diff,
   };
 }
@@ -126,6 +127,7 @@ function driftEntry(rc, id) {
     sentence: deleted ? "has been deleted" : "has changed",
     notes: [],
     changed: changedLeafCount(diff),
+    changedKeys: changedKeys(diff),
     diff,
   };
 }

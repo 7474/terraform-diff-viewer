@@ -237,3 +237,13 @@ export function changedLeafCount(node) {
   if (node.ch) return Math.max(1, node.ch.reduce((sum, child) => sum + changedLeafCount(child), 0));
   return 1;
 }
+
+const forcesReplacement = (node) => node.r === true || (node.ch ?? []).some(forcesReplacement);
+
+// Top-level attributes that change, for a one-line overview of an update.
+export function changedKeys(node) {
+  if (!node || node.a !== "update" || node.c !== "object") return [];
+  return node.ch.filter((child) => child.a !== "noop")
+    .map((child) => ({ key: String(child.k), replace: forcesReplacement(child) }))
+    .sort((x, y) => Number(y.replace) - Number(x.replace) || x.key.localeCompare(y.key));
+}

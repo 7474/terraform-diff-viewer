@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { prepare, preparePlan } from "../src/index.js";
-import { renderInteractiveHtml, renderMarkdown, renderStaticHtml } from "../src/html.js";
+import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.js";
 import { lineText, outputLines, resourceBodyLines, resourceLines } from "../src/lines.js";
 
 const resource = (address, actions, extra = {}) => ({
@@ -124,7 +124,8 @@ test("masks sensitive values and includes nested unknown values", () => {
     after_sensitive: { secret: true },
     after_unknown: { nested: [{ id: true }], later: true },
   })] };
-  for (const output of [renderStaticHtml(plan), renderInteractiveHtml(plan), renderMarkdown(plan),
+  for (const output of [renderStaticHtml(plan), renderInteractiveHtml(plan), renderMarkdown(plan), renderMarkdownHtml(plan),
+    renderMarkdownHtml(samplePlan), renderMarkdownHtml(samplePlan, { showUnchanged: true }),
     renderMarkdown(plan, { showUnchanged: true }), renderStaticHtml(realPlan), renderMarkdown(samplePlan)]) {
     for (const secret of ["before-secret", "array-secret", "after-secret", "secret2", "not-shown", "shop_admin:new"]) {
       assert.ok(!output.includes(secret), secret);
@@ -181,6 +182,25 @@ test("reads the text output of terraform plan like its JSON", () => {
   assert.match(outputLines(fromText.outputs).map(lineText).join("\n"), /~ password = \(sensitive value\)/);
 });
 
+test("HTML-table Markdown lists changed values by path", () => {
+  const markdown = renderMarkdownHtml(samplePlan);
+  assert.doesNotMatch(markdown, /```/);
+  assert.match(markdown, /<tr><td>🟡<\/td><td><code>instance_type<\/code><\/td><td><code>"t3\.<b>medium<\/b>"<\/code><\/td><td><code>"t3\.<b>large<\/b>"<\/code><\/td><\/tr>/);
+  assert.match(markdown, /<code>root_block_device\[0\]\.volume_size<\/code>/);
+  assert.match(markdown, /<code>container_definitions\[0\]\.image<\/code><br><b>⚠️ forces replacement<\/b>/);
+  assert.match(markdown, /<code>policy\.Statement\[1\]\.Action\[0\]<\/code><\/td><td><\/td><td><code>"s3:DeleteObject"<\/code>/);
+  assert.match(markdown, /<td colspan="2"><pre>\+ {3}if \(request\.headers\.host &amp;&amp;/);
+  assert.match(markdown, /<code>worker_instance_ids\[2\]<\/code>/);
+  assert.doesNotMatch(markdown, /style=|class=/);
+});
+
+test("collapses resources by default and lists changed attributes", () => {
+  const html = renderStaticHtml(samplePlan);
+  assert.doesNotMatch(html, /<details class="tfdv-res[^"]*"[^>]*open/);
+  const web = preparePlan(samplePlan).resources.find((r) => r.address === "aws_lb_target_group.app");
+  assert.deepEqual(web.changedKeys[0], { key: "port", replace: true });
+});
+
 test("CLI reads standard input and emits each format", () => {
   const input = JSON.stringify({ resource_changes: [resource("example", ["create"], { after: { a: 1 } })] });
   const run = (format) => execFileSync(process.execPath, ["src/cli.js", "--format", format], { input, encoding: "utf8" });
@@ -191,6 +211,7 @@ test("CLI reads standard input and emits each format", () => {
   assert.match(run("interactive"), /^<!doctype html>/);
   const text = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown", "test/fixtures/text-plan.txt"], { encoding: "utf8" });
   assert.match(text, /# terraform_data\.worker\[0\] is tainted, so must be replaced/);
+  assert.match(run("markdown-html"), /<td>🟢<\/td><td><code>a<\/code><\/td><td><code>1<\/code><\/td>/);
 });
 
 test("reads the output of terraform apply, as JSON lines or text", () => {

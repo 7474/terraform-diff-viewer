@@ -12,6 +12,7 @@ npm run build
 terraform plan -out=tfplan
 terraform show -json tfplan | node src/cli.js --format interactive -o plan.html
 terraform show -json tfplan | node src/cli.js --format markdown -o plan.md
+terraform show -json tfplan | node src/cli.js --format markdown-html -o plan.md
 terraform show -json tfplan | node src/cli.js --format static -o plan-fragment.html
 terraform plan -no-color | node src/cli.js --format markdown -o plan.md
 ```
@@ -20,6 +21,7 @@ terraform plan -no-color | node src/cli.js --format markdown -o plan.md
 |---|---|
 | `interactive`（既定） | 外部ファイル不要の単一HTML。アドレス検索、操作別フィルタ、全属性の表示切り替え、一括展開/折りたたみ |
 | `markdown` | Pull RequestのコメントなどGitHub Flavored Markdown向け。リソースごとの `<details>` と `diff` コードブロック |
+| `markdown-html` | `markdown` と同じ用途で、差分を `diff` コードブロックではなくHTMLの表（属性のパス、変更前、変更後）で示す。GitHubがMarkdown中で許可するHTML要素だけを使う |
 | `static` | 他のHTMLに埋め込むためのHTML断片（`<style>` を含み、スクリプトは含まない） |
 
 標準入力の代わりにファイルを末尾に指定できます。JSONかテキストかは内容から判定します。
@@ -87,6 +89,7 @@ node src/cli.js --plan plan.json -o apply.html apply.jsonl
   - `moved` ブロックによるアドレス変更、`import` ブロックによるインポート
 - 全体
   - `Plan: N to import, N to add, N to change, N to destroy.` の要約と、削除・置換されるリソースの一覧
+  - リソースは既定で折りたたみ、見出しに操作・アドレス・変更される属性名（置換の原因は赤）を表示
   - 出力値の変更（`output_changes`）と、Terraform外で行われた変更（`resource_drift`）
 
 ## React
@@ -101,7 +104,7 @@ const view = React.createElement(TerraformDiffViewer, { plan });
 const result = React.createElement(TerraformDiffViewer, { plan, apply });
 ```
 
-`interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)` も利用できます。apply結果は第1引数にapplyの出力、第2引数に `{ plan }` を渡します。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
+`interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)`、`renderMarkdownHtml(plan)` も利用できます。apply結果は第1引数にapplyの出力、第2引数に `{ plan }` を渡します。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
 
 ## 差分の例とデモ
 
@@ -145,7 +148,9 @@ const result = React.createElement(TerraformDiffViewer, { plan, apply });
 
 - [GitHub Pagesのデモ一覧](https://7474.github.io/terraform-diff-viewer/)
 - [単一HTML](demo/interactive.html) — 検索・操作フィルタ付き。ダウンロードしてブラウザで開けます
-- [Markdown](demo/plan.md) — Pull Requestのコメント向け出力
+- Markdown — Pull Requestのコメント向け出力。GitHubでの表示を再現したページと、元のMarkdown
+  - `diff` コードブロック版: [表示](https://7474.github.io/terraform-diff-viewer/markdown.html)、[Markdown](demo/plan.md)
+  - HTMLの表版: [表示](https://7474.github.io/terraform-diff-viewer/markdown-html.html)、[Markdown](demo/plan-html.md)
 - [静的HTML断片](demo/static.html) — 他のHTMLへの埋め込み向け出力
 - [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
 - [Reactでの利用例](demo/react-example.jsx)
