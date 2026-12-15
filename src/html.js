@@ -21,4 +21,4 @@ export function renderInteractiveHtml(plan) {
 <body><main id="viewer">${markup}</main><script id="viewer-data" type="application/json">${json}</script><script>${bundle}</script></body></html>`;
 }
 
-export { renderMarkdown } from "./markdown.js";
+export { renderMarkdown, renderMarkdownHtml } from "./markdown.js";
