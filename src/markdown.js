@@ -3,7 +3,7 @@
 // lines starting with "+" (green), "-" (red) and "!" (orange).
 import { preparePlan } from "./plan.js";
 import { lineText, outputLines, resourceLines } from "./lines.js";
-import { hasChanges, isDestructive, labels, planSummary } from "./index.js";
+import { hasChanges, isDestructive, labels, planSummary, textNote } from "./index.js";
 
 const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
@@ -23,6 +23,7 @@ function details(summary, body, open = false) {
 export function renderMarkdown(plan, { showUnchanged = false } = {}) {
   const data = preparePlan(plan);
   const parts = ["## Terraform plan"];
+  if (data.meta.fromText) parts.push(`> [!NOTE]\n> ${textNote}`);
   if (data.meta.errored) parts.push("> [!CAUTION]\n> Planning failed. This plan is incomplete and must not be applied.");
   if (!hasChanges(data)) {
     parts.push("No changes. Your infrastructure matches the configuration.");

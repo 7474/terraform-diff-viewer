@@ -1,4 +1,5 @@
 import { changedLeafCount, diffValue } from "./diff.js";
+import { isPlanText, parsePlanText } from "./text.js";
 
 export const operations = ["create", "update", "delete", "replace", "import", "move", "forget", "read"];
 
@@ -26,7 +27,7 @@ function describe(rc, actions) {
   if (actions.includes("create") && actions.includes("delete")) {
     action = "replace";
     marker = actions[0] === "create" ? "+/-" : "-/+";
-    sentence = reason === "replace_because_tainted" ? "is tainted, so it must be replaced" :
+    sentence = reason === "replace_because_tainted" ? "is tainted, so must be replaced" :
       reason === "replace_by_request" ? "will be replaced, as requested" : "must be replaced";
     notes.push(actions[0] === "create" ? "create replacement and then destroy" : "destroy and then create replacement");
   } else if (actions.includes("create")) {
@@ -78,6 +79,7 @@ function diffChange(key, change) {
     afterSensitive: change.after_sensitive,
     afterUnknown: change.after_unknown,
     replacePaths: new Set((change.replace_paths ?? []).map((path) => JSON.stringify(path))),
+    hiddenCounts: change.text_hidden_counts,
   });
 }
 
@@ -126,7 +128,10 @@ function driftEntry(rc, id) {
   };
 }
 
-export function preparePlan(plan) {
+// Accepts a parsed `terraform show -json` plan, its JSON text, or the
+// human-readable output of `terraform plan` / `terraform show <planfile>`.
+export function preparePlan(input) {
+  const plan = typeof input === "string" ? (isPlanText(input) ? parsePlanText(input) : JSON.parse(input)) : input;
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
     throw new Error("Expected a Terraform JSON plan object");
   }
@@ -161,6 +166,7 @@ export function preparePlan(plan) {
       terraformVersion: plan.terraform_version,
       formatVersion: plan.format_version,
       errored: plan.errored === true,
+      fromText: plan.source === "terraform-text",
       applyable: plan.applyable,
     },
     counts,

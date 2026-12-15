@@ -21,6 +21,7 @@ color:var(--fg);background:var(--bg);font:14px/1.5 system-ui,-apple-system,"Sego
 .tfdv h3{font-size:1.15em;margin:1.75em 0 .5em}
 .tfdv-meta{color:var(--muted);margin:0 0 .75em;font-size:.9em}
 .tfdv-summary{font-size:1.1em;margin:.25em 0 .75em}
+.tfdv-text-note{border:1px solid var(--import);background:var(--import-bg);padding:.5em .75em;border-radius:6px;font-size:.9em}
 .tfdv-error{border:1px solid var(--delete);background:var(--delete-bg);color:var(--delete);padding:.5em .75em;border-radius:6px;font-weight:600}
 .tfdv-chips{display:flex;flex-wrap:wrap;gap:.4em;list-style:none;margin:0 0 1em;padding:0}
 .tfdv-chip{display:inline-flex;align-items:center;gap:.4em;border:1px solid var(--border);border-radius:999px;padding:.15em .7em;background:var(--bg);color:var(--fg);font:inherit;font-size:.9em}

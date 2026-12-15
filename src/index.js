@@ -27,6 +27,8 @@ const kindTitles = {
   read: "Data sources read during apply",
 };
 
+export const textNote = "Converted from the text output of terraform plan: attributes that Terraform hid as unchanged are not included, and values are shown as Terraform printed them.";
+
 export function planSummary(counts) {
   const parts = [];
   if (counts.import) parts.push(`${counts.import} to import`);
@@ -48,7 +50,7 @@ function Lines({ lines }) {
     h("div", { key: index, className: `tfdv-line tfdv-l-${line.a}` },
       h("span", { className: "tfdv-gutter" },
         "    ".repeat(line.d),
-        h("span", { className: `tfdv-m-${line.a}` }, line.m.padStart(2)),
+        h("span", { className: `tfdv-m-${line.a}` }, line.m.padStart(3)),
         " "),
       h("span", { className: "tfdv-content" }, line.s.map(([cls, text], part) =>
         h("span", { key: part, className: `tfdv-s-${cls}` }, text)
@@ -111,7 +113,8 @@ export function ViewerContent({ data, interactive = false }) {
   const cardKey = (entry) => `${entry.id}-${expansion.epoch}`;
   const meta = [
     data.meta.terraformVersion && `Terraform ${data.meta.terraformVersion}`,
-    data.meta.formatVersion && `JSON format ${data.meta.formatVersion}`,
+    data.meta.fromText ? "from terraform plan text output" :
+      data.meta.formatVersion && `JSON format ${data.meta.formatVersion}`,
     `${data.resources.length} resource${data.resources.length === 1 ? "" : "s"} with changes`,
   ].filter(Boolean).join(" · ");
 
@@ -119,6 +122,7 @@ export function ViewerContent({ data, interactive = false }) {
     h("style", { dangerouslySetInnerHTML: { __html: viewerCss } }),
     h("h2", null, "Terraform plan"),
     h("p", { className: "tfdv-meta" }, meta),
+    data.meta.fromText && h("p", { className: "tfdv-text-note" }, textNote),
     data.meta.errored && h("p", { className: "tfdv-error", role: "alert" },
       "Planning failed. This plan is incomplete and must not be applied."),
     h("p", { className: "tfdv-summary" },
@@ -169,9 +173,11 @@ export function ViewerContent({ data, interactive = false }) {
   );
 }
 
+// `plan` is a parsed `terraform show -json` plan, or the text output of `terraform plan`.
 export function TerraformDiffViewer({ plan, interactive = true }) {
   return h(ViewerContent, { data: preparePlan(plan), interactive });
 }
 
 export { preparePlan } from "./plan.js";
+export { parsePlanText } from "./text.js";
 export { viewerCss } from "./styles.js";

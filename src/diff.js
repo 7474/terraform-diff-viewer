@@ -84,8 +84,11 @@ function similarity(left, right) {
 }
 
 function textNode(key, before, after, replace) {
-  const left = present(before) ? before.split("\n") : [];
-  const right = present(after) ? after.split("\n") : [];
+  // Like Terraform, show CRLF line endings as plain lines.
+  // A final newline ends the last line rather than starting an empty one.
+  const lines = (text) => (present(text) ? text.replace(/\r?\n$/, "").split(/\r?\n/) : []);
+  const left = lines(before);
+  const right = lines(after);
   const ch = [];
   for (const op of lcs(left, right, (x, y) => x === y)) {
     if (op.same) ch.push({ k: null, a: "noop", b: { t: "line", v: left[op.same[0]] }, f: { t: "line", v: right[op.same[1]] } });
@@ -106,7 +109,7 @@ function containerAction(hasBefore, hasAfter, children) {
 
 export function diffValue(key, before, after, options = {}, path = []) {
   const {
-    beforeSensitive, afterSensitive, afterUnknown, replacePaths = new Set(), json = false,
+    beforeSensitive, afterSensitive, afterUnknown, replacePaths = new Set(), json = false, hiddenCounts,
   } = options;
   const replace = replacePaths.has(JSON.stringify(path)) || undefined;
   const hasBefore = present(before);
@@ -114,6 +117,8 @@ export function diffValue(key, before, after, options = {}, path = []) {
   const hasAfter = unknown || present(after);
   const node = (props) => {
     const result = { k: key, ...props };
+    const extra = hiddenCounts?.[JSON.stringify(path)];
+    if (extra && props.ch) result.x = extra;
     if (replace) result.r = true;
     if (json) result.j = true;
     return result;
@@ -132,8 +137,11 @@ export function diffValue(key, before, after, options = {}, path = []) {
   if (unknown && !isComposite(after)) {
     if (!hasBefore) return node({ a: "create", f: { t: "unk" } });
     if (isComposite(before)) {
-      const deleted = diffValue(key, before, undefined, { replacePaths, json }, path);
+      const deleted = diffValue(key, before, undefined, { replacePaths, json, hiddenCounts }, path);
       return { ...deleted, a: "update", f: { t: "unk" } };
+    }
+    if (typeof before === "string" && before.includes("\n") && !json) {
+      return { ...textNode(key, before, undefined, replace), a: "update", f: { t: "unk" } };
     }
     return node({ a: "update", b: leaf(before), f: { t: "unk" } });
   }
@@ -143,7 +151,7 @@ export function diffValue(key, before, after, options = {}, path = []) {
     const parsedAfter = present(after) ? parseJson(after) : undefined;
     if ((parsedBefore || !hasBefore) && (parsedAfter || !present(after)) && (parsedBefore || parsedAfter) &&
       Array.isArray(parsedBefore ?? parsedAfter) === Array.isArray(parsedAfter ?? parsedBefore)) {
-      const inner = diffValue(null, parsedBefore, parsedAfter, { json: true }, []);
+      const inner = diffValue(null, parsedBefore, parsedAfter, { json: true, hiddenCounts }, path);
       return { ...inner, k: key, j: true, ...(replace ? { r: true } : {}) };
     }
     if ((hasBefore && before.includes("\n")) || (present(after) && after.includes("\n"))) {
@@ -170,6 +178,7 @@ export function diffValue(key, before, after, options = {}, path = []) {
       afterUnknown: afterUnknown?.[aIndex],
       replacePaths,
       json,
+      hiddenCounts,
     }, [...path, aIndex ?? bIndex]);
 
     if (Array.isArray(sample)) {
