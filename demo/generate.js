@@ -13,6 +13,11 @@ const pageStyle = "body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5r
 write("static.html", renderStaticHtml(plan));
 write("interactive.html", renderInteractiveHtml(plan));
 
+// The result of applying the plan: `terraform apply -json` with the plan for attributes.
+const apply = readFileSync(new URL("./terraform-apply.jsonl", import.meta.url), "utf8");
+write("apply.html", renderInteractiveHtml(apply, { plan }));
+write("apply.md", renderMarkdown(apply, { plan }));
+
 const component = renderToStaticMarkup(
   React.createElement(TerraformDiffViewer, { plan, interactive: false })
 );
@@ -49,6 +54,7 @@ const githubCss = readFileSync(require.resolve("github-markdown-css/github-markd
 const markdownPages = [
   ["plan.md", "markdown.html", "Markdown (diff code blocks)", renderMarkdown(plan), "markdown-html.html", "HTML tables"],
   ["plan-html.md", "markdown-html.html", "Markdown (HTML tables)", renderMarkdownHtml(plan), "markdown.html", "diff code blocks"],
+  ["apply.md", "apply-markdown.html", "Markdown of an apply result", renderMarkdown(apply, { plan }), "markdown.html", "plan"],
 ];
 for (const [source, page, title, markdown, otherPage, otherTitle] of markdownPages) {
   write(source, markdown);
@@ -68,4 +74,4 @@ ${githubAlerts(marked.parse(markdown))}
 </article></main></body></html>`);
 }
 
-console.log("Generated demo/static.html, interactive.html, react.html, plan.md, plan-html.md, markdown.html and markdown-html.html");
+console.log("Generated demo/static.html, interactive.html, react.html, apply.html, plan.md, plan-html.md, apply.md, markdown.html, markdown-html.html and apply-markdown.html");

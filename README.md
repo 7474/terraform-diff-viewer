@@ -1,6 +1,6 @@
 # terraform-diff-viewer
 
-Terraformのplanを、操作別の集計からリソースごとの変更前後へドリルダウンして確認するビューワです。入力は `terraform show -json` の出力（JSONプラン）か、`terraform plan` / `terraform show` のテキスト出力です。
+Terraformのplanとapply結果を、集計からリソースごとの変更前後へドリルダウンして確認するビューワです。入力は `terraform show -json` の出力（JSONプラン）か、`terraform plan` / `terraform show` のテキスト出力です。
 
 ## CLI
 
@@ -41,7 +41,31 @@ CIのログに残った `terraform plan` の出力など、JSONプランが手�
 - 確実な内容が必要な場合はJSONプランを使ってください
 `-o` を省略すると標準出力に書き出します。
 
-apply後の内容を確認する場合も、保存済みのプランファイルから `terraform show -json tfplan` を使用してください。プランは適用前の予定であり、実際の適用結果そのものではありません。
+### apply結果の入力
+
+`terraform apply` の出力を渡すと、プランではなくapplyの結果を表示します。
+
+```sh
+terraform show -json tfplan > plan.json
+terraform apply -json tfplan > apply.jsonl
+node src/cli.js --plan plan.json -o apply.html apply.jsonl
+```
+
+- 対応する出力
+  - `terraform apply -json` のログ（[machine-readable UI](https://developer.hashicorp.com/terraform/internals/machine-readable-ui)、1行1JSON）
+  - `terraform apply` のテキスト出力（色付き・CRLF改行にも対応）
+- 表示内容
+  - 全体の結果（`Apply complete! ...`、失敗、ログの途中終了）
+  - リソースごとの結果: 完了・失敗・未完了・未実行と所要時間、ID
+  - エラー（`Error:` の要約、対象リソース、設定ファイルの位置、詳細）とプロビジョナーの出力
+  - 適用後のoutputの値
+  - 失敗・未実行のリソースは冒頭に一覧し、失敗したリソースだけ初期状態で展開
+- 属性の差分の出どころ
+  - `--plan` で渡したプラン（JSONまたはテキスト）
+  - プランを表示する `terraform apply`（`-auto-approve` など）のテキスト出力では、そこに含まれるプラン
+  - `terraform apply -json` のログだけの場合、各リソースの操作（作成・変更など）のみで属性値は表示しません
+  - 保存済みプランを適用したテキスト出力だけの場合、開始されなかったリソースは表示できません
+- `moved` やインポートなど状態だけを変える操作はログに進捗が出ないため、applyが成功した場合のみ「Applied」とします
 
 ## 表示内容
 
@@ -76,9 +100,11 @@ import { TerraformDiffViewer } from "terraform-diff-viewer";
 
 // plan は terraform show -json のパース済みオブジェクト
 const view = React.createElement(TerraformDiffViewer, { plan });
+// apply結果: apply は terraform apply -json またはテキストの出力（文字列）
+const result = React.createElement(TerraformDiffViewer, { plan, apply });
 ```
 
-`interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)`、`renderMarkdownHtml(plan)` も利用できます。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
+`interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)`、`renderMarkdownHtml(plan)` も利用できます。apply結果は第1引数にapplyの出力、第2引数に `{ plan }` を渡します。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
 
 ## 差分の例とデモ
 
@@ -129,6 +155,8 @@ const view = React.createElement(TerraformDiffViewer, { plan });
 - [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
 - [Reactでの利用例](demo/react-example.jsx)
 - [入力サンプルプラン](demo/terraform-plan.json) — [demo/sample-plan.js](demo/sample-plan.js) で生成。ビューワが使わない `prior_state` と `configuration` は省略しています
+- [apply結果の単一HTML](demo/apply.html)と[Markdown](demo/apply.md) — サンプルプランの適用中にS3バケット作成が失敗した例
+- [入力サンプルapplyログ](demo/terraform-apply.jsonl) — `terraform apply -json` 形式。[demo/sample-apply.js](demo/sample-apply.js) で生成
 
 デモを再生成するには、リポジトリのルートで次を実行します。
 
