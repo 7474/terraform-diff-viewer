@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { preparePlan } from "./plan.js";
+import { prepare, prepareApply } from "./plan.js";
 import { outputLines, resourceBodyLines } from "./lines.js";
 import { viewerCss } from "./styles.js";
 
@@ -28,6 +28,56 @@ const kindTitles = {
 };
 
 export const textNote = "Converted from the text output of terraform plan: attributes that Terraform hid as unchanged are not included, and values are shown as Terraform printed them.";
+
+export const statusLabels = {
+  complete: "Applied",
+  errored: "Failed",
+  started: "Not finished",
+  pending: "Not applied",
+  unknown: "Unknown",
+};
+
+const statusTitles = {
+  complete: "Resources whose apply step completed",
+  errored: "Resources whose apply step failed",
+  started: "Resources whose apply step started but did not report a result",
+  pending: "Planned changes that Terraform did not start",
+  unknown: "State-only changes (moves, imports, forgets) of an apply that did not finish",
+};
+
+export const statusMarks = { complete: "✓", errored: "✗", started: "…", pending: "○", unknown: "?" };
+
+export const noAttributesNote = "The apply log names each planned action but not the attribute values. Pass the applied plan (terraform show -json) to see them.";
+
+export const noPlanNote = "The log does not include the plan, so changes that Terraform never started are not listed.";
+
+export function applyHeadline(apply) {
+  const { statuses } = apply;
+  if (apply.status === "succeeded") return apply.summary.text;
+  if (apply.status === "failed") {
+    const parts = [];
+    if (statuses.errored) parts.push(`${statuses.errored} resource${statuses.errored === 1 ? "" : "s"} failed`);
+    if (statuses.started) parts.push(`${statuses.started} did not finish`);
+    if (statuses.pending) parts.push(`${statuses.pending} not applied`);
+    return `Apply failed${parts.length ? `: ${parts.join(", ")}` : ""}.`;
+  }
+  return "The log ends before Terraform reported the result of the apply.";
+}
+
+export function outputValueText(output) {
+  if (output.sensitive) return "(sensitive value)";
+  if (output.text != null) return output.text;
+  if (!output.known) return "(known after apply)";
+  return JSON.stringify(output.value, null, 2);
+}
+
+const attentionOrder = ["errored", "started", "pending"];
+
+// Resources of an apply that did not get applied, failures first.
+export function attentionOf(data) {
+  return data.resources.filter((entry) => attentionOrder.includes(entry.result?.status))
+    .sort((a, b) => attentionOrder.indexOf(a.result.status) - attentionOrder.indexOf(b.result.status));
+}
 
 export function planSummary(counts) {
   const parts = [];
@@ -66,8 +116,28 @@ function Address({ address }) {
     match[2]);
 }
 
+function Diagnostic({ diagnostic }) {
+  return h("div", { className: `tfdv-diag tfdv-diag-${diagnostic.severity}` },
+    h("strong", null, `${diagnostic.severity === "warning" ? "Warning" : "Error"}: ${diagnostic.summary}`),
+    (diagnostic.address || diagnostic.location) && h("p", { className: "tfdv-diag-where" },
+      [diagnostic.address && `with ${diagnostic.address}`, diagnostic.location && `on ${diagnostic.location}`,
+        diagnostic.context && `in ${diagnostic.context}`].filter(Boolean).join(", ")),
+    diagnostic.code && h("pre", { className: "tfdv-pre" }, diagnostic.code),
+    diagnostic.detail && h("pre", { className: "tfdv-pre tfdv-diag-detail" }, diagnostic.detail));
+}
+
+function ApplyResult({ result }) {
+  return h(React.Fragment, null,
+    result.diagnostics.map((diagnostic, index) => h(Diagnostic, { key: `d${index}`, diagnostic })),
+    result.provisioners.map((provisioner, index) => h("div", { key: `p${index}`, className: "tfdv-prov" },
+      h("p", null, `Provisioner ${provisioner.name}: ${provisioner.status === "errored" ? "failed" : provisioner.status === "complete" ? "complete" : "running"}`),
+      provisioner.output.length > 0 && h("pre", { className: "tfdv-pre" }, provisioner.output.join("\n")))));
+}
+
 function ResourceCard({ entry, showUnchanged, open, drift = false }) {
   const badges = [];
+  const result = entry.result;
+  if (result) badges.push([`st-${result.status}`, `${statusMarks[result.status]} ${statusLabels[result.status]}`]);
   if (drift) {
     badges.push([entry.action, entry.action === "delete" ? "Deleted outside Terraform" : "Changed outside Terraform"]);
   } else {
@@ -76,18 +146,22 @@ function ResourceCard({ entry, showUnchanged, open, drift = false }) {
     if (entry.action !== "move" && entry.kinds.includes("move")) badges.push(["move", labels.move]);
   }
   const lines = resourceBodyLines(entry.diff, { showUnchanged });
-  const sentence = entry.action === "move" ? `moved from ${entry.previousAddress}` : entry.sentence;
+  const sentence = result ? result.text : entry.action === "move" ? `moved from ${entry.previousAddress}` : entry.sentence;
+  const notes = result ? [entry.action === "move" ? `moved from ${entry.previousAddress}` : `planned: ${entry.sentence}`, ...entry.notes] : entry.notes;
   return h("details", { className: `tfdv-res tfdv-res-${entry.action}`, id: `tfdv-${entry.id}`, open },
     h("summary", null,
       badges.map(([kind, text]) => h("span", { key: kind, className: `tfdv-badge tfdv-c-${kind}` }, text)),
       h(Address, { address: entry.address }),
       h("span", { className: "tfdv-sentence" }, sentence),
+      result?.id && h("code", { className: "tfdv-id" }, `id=${result.id}`),
       entry.changed > 0 && (drift || entry.action === "update" || entry.action === "replace") && h("span", { className: "tfdv-stat" },
         `${entry.changed} change${entry.changed === 1 ? "" : "s"}`)
     ),
-    entry.notes.length > 0 && h("ul", { className: "tfdv-notes" },
-      entry.notes.map((note, index) => h("li", { key: index }, note))),
-    lines.length > 0 ? h(Lines, { lines }) : h("p", { className: "tfdv-notes" }, "No attributes.")
+    notes.length > 0 && h("ul", { className: "tfdv-notes" },
+      notes.map((note, index) => h("li", { key: index }, note))),
+    result && h(ApplyResult, { result }),
+    lines.length > 0 ? h(Lines, { lines }) : h("p", { className: "tfdv-notes" },
+      entry.diff === null ? "Attribute values are not in the apply log." : "No attributes.")
   );
 }
 
@@ -103,42 +177,60 @@ export function ViewerContent({ data, interactive = false }) {
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [expansion, setExpansion] = useState({ epoch: 0, open: null });
 
+  const apply = data.apply;
+  const groupsOf = (entry) => apply ? [entry.result.status] : entry.kinds;
   const resources = data.resources.filter((entry) =>
-    matches(entry, query) && (selected.length === 0 || selected.some((kind) => entry.kinds.includes(kind)))
+    matches(entry, query) && (selected.length === 0 || selected.some((group) => groupsOf(entry).includes(group)))
   );
+  const attention = apply ? attentionOf(data) : [];
   const destructive = data.resources.filter(isDestructive);
   const toggle = (kind) => setSelected((current) =>
     current.includes(kind) ? current.filter((item) => item !== kind) : [...current, kind]);
-  const openFor = (entry) => expansion.open ?? entry.action !== "read";
+  const openFor = (entry) => expansion.open ?? (apply ? ["errored", "started"].includes(entry.result.status) : entry.action !== "read");
   const cardKey = (entry) => `${entry.id}-${expansion.epoch}`;
   const meta = [
     data.meta.terraformVersion && `Terraform ${data.meta.terraformVersion}`,
-    data.meta.fromText ? "from terraform plan text output" :
-      data.meta.formatVersion && `JSON format ${data.meta.formatVersion}`,
-    `${data.resources.length} resource${data.resources.length === 1 ? "" : "s"} with changes`,
+    apply ? `from terraform apply ${apply.source === "json" ? "-json" : "text"} output` :
+      data.meta.fromText ? "from terraform plan text output" :
+        data.meta.formatVersion && `JSON format ${data.meta.formatVersion}`,
+    `${data.resources.length} resource${data.resources.length === 1 ? "" : "s"} ${apply ? "in the apply" : "with changes"}`,
   ].filter(Boolean).join(" · ");
 
   return h("section", { className: "tfdv" },
     h("style", { dangerouslySetInnerHTML: { __html: viewerCss } }),
-    h("h2", null, "Terraform plan"),
+    h("h2", null, apply ? "Terraform apply" : "Terraform plan"),
     h("p", { className: "tfdv-meta" }, meta),
+    apply && h("p", { className: `tfdv-status tfdv-status-${apply.status}`, role: apply.status === "succeeded" ? undefined : "alert" },
+      applyHeadline(apply)),
     data.meta.fromText && h("p", { className: "tfdv-text-note" }, textNote),
+    apply && apply.planSource === "progress" && h("p", { className: "tfdv-text-note" }, noPlanNote),
+    apply && !apply.attributes && data.resources.length > 0 && h("p", { className: "tfdv-text-note" }, noAttributesNote),
     data.meta.errored && h("p", { className: "tfdv-error", role: "alert" },
       "Planning failed. This plan is incomplete and must not be applied."),
-    h("p", { className: "tfdv-summary" },
-      hasChanges(data) ? h("strong", null, planSummary(data.counts)) :
+    apply?.planSource !== "progress" && h("p", { className: "tfdv-summary" },
+      hasChanges(data) ? h(apply ? "span" : "strong", null, planSummary(data.counts)) :
         "No changes. Your infrastructure matches the configuration."),
-    h("ul", { className: "tfdv-chips" }, Object.entries(labels).map(([kind, label]) => {
-      const content = [h("span", { key: "l" }, label), h("b", { key: "c" }, data.counts[kind])];
-      const props = { className: `tfdv-chip tfdv-c-${kind}`, title: kindTitles[kind] };
-      return h("li", { key: kind }, interactive ?
+    h("ul", { className: "tfdv-chips" }, (apply ?
+      Object.entries(statusLabels).filter(([status]) => apply.statuses[status] > 0 || ["complete", "errored"].includes(status))
+        .map(([status, label]) => [`st-${status}`, status, `${statusMarks[status]} ${label}`, apply.statuses[status], statusTitles[status]]) :
+      Object.entries(labels).map(([kind, label]) => [kind, kind, label, data.counts[kind], kindTitles[kind]])
+    ).map(([cls, group, label, count, title]) => {
+      const content = [h("span", { key: "l" }, label), h("b", { key: "c" }, count)];
+      const props = { className: `tfdv-chip tfdv-c-${cls}`, title };
+      return h("li", { key: group }, interactive ?
         h("button", {
-          ...props, type: "button", "aria-pressed": selected.includes(kind),
-          disabled: data.counts[kind] === 0, onClick: () => toggle(kind),
+          ...props, type: "button", "aria-pressed": selected.includes(group),
+          disabled: count === 0, onClick: () => toggle(group),
         }, content) :
         h("span", props, content));
     })),
-    destructive.length > 0 && h("div", { className: "tfdv-alert", role: "note" },
+    apply && apply.diagnostics.map((diagnostic, index) => h(Diagnostic, { key: `g${index}`, diagnostic })),
+    attention.length > 0 && h("div", { className: "tfdv-alert", role: "note" },
+      h("strong", null, `${attention.length} resource${attention.length === 1 ? "" : "s"} did not apply`),
+      h("ul", null, attention.map((entry) => h("li", { key: entry.id },
+        h("a", { href: `#tfdv-${entry.id}` }, h("code", null, `${statusMarks[entry.result.status]} ${entry.address}`)),
+        ` ${entry.result.text}`)))),
+    !apply && destructive.length > 0 && h("div", { className: "tfdv-alert", role: "note" },
       h("strong", null, `${destructive.length} resource${destructive.length === 1 ? "" : "s"} will be destroyed or replaced`),
       h("ul", null, destructive.map((entry) => h("li", { key: entry.id },
         h("a", { href: `#tfdv-${entry.id}` }, h("code", null, `${entry.marker} ${entry.address}`)),
@@ -159,11 +251,14 @@ export function ViewerContent({ data, interactive = false }) {
       h("span", { className: "tfdv-count", "aria-live": "polite" },
         `Showing ${resources.length} of ${data.resources.length}`)
     ),
-    data.resources.length > 0 && h("h3", null, "Resource changes"),
+    data.resources.length > 0 && h("h3", null, apply ? "Resources" : "Resource changes"),
     data.resources.length > 0 && resources.length === 0 && h("p", { className: "tfdv-empty" }, "No matching resource changes."),
     resources.map((entry) => h(ResourceCard, { key: cardKey(entry), entry, showUnchanged, open: openFor(entry) })),
-    data.outputs.length > 0 && h("h3", null, "Changes to outputs"),
-    data.outputs.length > 0 && h("div", { className: "tfdv-block" },
+    apply?.outputs?.length > 0 && h("h3", null, "Outputs"),
+    apply?.outputs?.length > 0 && h("pre", { className: "tfdv-pre tfdv-block" },
+      apply.outputs.map((output) => `${output.name} = ${outputValueText(output)}`).join("\n")),
+    !apply?.outputs && data.outputs.length > 0 && h("h3", null, apply ? "Planned changes to outputs" : "Changes to outputs"),
+    !apply?.outputs && data.outputs.length > 0 && h("div", { className: "tfdv-block" },
       h(Lines, { lines: outputLines(data.outputs, { showUnchanged }) })),
     data.drift.length > 0 && h("details", { className: "tfdv-section" },
       h("summary", null, `Objects changed outside of Terraform (${data.drift.length})`),
@@ -174,10 +269,13 @@ export function ViewerContent({ data, interactive = false }) {
 }
 
 // `plan` is a parsed `terraform show -json` plan, or the text output of `terraform plan`.
-export function TerraformDiffViewer({ plan, interactive = true }) {
-  return h(ViewerContent, { data: preparePlan(plan), interactive });
+// `apply` is the output of `terraform apply -json` or `terraform apply`; with
+// it, the viewer shows the result of the apply and uses `plan` for attributes.
+export function TerraformDiffViewer({ plan, apply, interactive = true }) {
+  return h(ViewerContent, { data: apply != null ? prepareApply(apply, { plan }) : prepare(plan), interactive });
 }
 
-export { preparePlan } from "./plan.js";
+export { prepare, prepareApply, preparePlan } from "./plan.js";
+export { parseApplyLog } from "./apply.js";
 export { parsePlanText } from "./text.js";
 export { viewerCss } from "./styles.js";

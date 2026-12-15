@@ -1,7 +1,7 @@
 {
   "name": "terraform-diff-viewer",
   "version": "1.0.0",
-  "description": "Review Terraform JSON plans as HTML or a React component",
+  "description": "Review Terraform plans and apply results as HTML, Markdown or a React component",
   "type": "module",
   "exports": {
     ".": "./src/index.js",
@@ -18,7 +18,7 @@
   "scripts": {
     "build": "esbuild src/browser.js --bundle --minify --platform=browser --outfile=dist/viewer.js",
     "test": "npm run build && node --test",
-    "demo": "node demo/sample-plan.js && node demo/generate.js",
+    "demo": "node demo/sample-plan.js && node demo/sample-apply.js && node demo/generate.js",
     "prepack": "npm run build"
   },
   "dependencies": {

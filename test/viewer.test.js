@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { preparePlan } from "../src/index.js";
+import { prepare, preparePlan } from "../src/index.js";
 import { renderInteractiveHtml, renderMarkdown, renderStaticHtml } from "../src/html.js";
 import { lineText, outputLines, resourceBodyLines, resourceLines } from "../src/lines.js";
 
@@ -191,4 +191,70 @@ test("CLI reads standard input and emits each format", () => {
   assert.match(run("interactive"), /^<!doctype html>/);
   const text = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown", "test/fixtures/text-plan.txt"], { encoding: "utf8" });
   assert.match(text, /# terraform_data\.worker\[0\] is tainted, so must be replaced/);
+});
+
+test("reads the output of terraform apply, as JSON lines or text", () => {
+  const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
+  const results = (data) => Object.fromEntries(data.resources.map((r) => [r.address, r.result.status]));
+
+  // A failed apply: a provisioner error, and a resource that depends on it.
+  const json = prepare(fixture("apply-failed.jsonl"), { plan: fixture("apply-failed.plan.json") });
+  const text = prepare(fixture("apply-failed.txt"));
+  for (const data of [json, text]) {
+    assert.equal(data.apply.status, "failed");
+    assert.equal(data.apply.planSource, data === json ? "plan" : "log");
+    assert.deepEqual(data.apply.statuses, { complete: 10, errored: 1, started: 0, pending: 1, unknown: 1 });
+    assert.equal(results(data)["terraform_data.migrate[0]"], "errored");
+    assert.equal(results(data)["terraform_data.after_migrate[0]"], "pending");
+    assert.equal(results(data)["terraform_data.moved_one"], "unknown");
+    const migrate = data.resources.find((r) => r.address === "terraform_data.migrate[0]").result;
+    assert.equal(migrate.diagnostics.length, 1);
+    assert.equal(migrate.diagnostics[0].summary, "local-exec provisioner error");
+    assert.equal(migrate.diagnostics[0].location, "main.tf line 80");
+    assert.match(migrate.diagnostics[0].detail, /ERROR: relation "users" already exists/);
+    assert.deepEqual(migrate.provisioners.map((p) => [p.name, p.status]), [["local-exec", "errored"]]);
+    assert.equal(data.resources.find((r) => r.address === "terraform_data.warmup[0]").result.text, "Creation complete after 11s");
+    assert.ok(data.resources.every((r) => r.diff));
+    assert.equal(data.apply.diagnostics.length, 0);
+  }
+  assert.deepEqual(json.resources.map((r) => [r.address, r.action]), text.resources.map((r) => [r.address, r.action]));
+
+  // Without the plan, the JSON log still names each planned action.
+  const bare = prepare(fixture("apply-failed.jsonl"));
+  assert.equal(bare.apply.attributes, false);
+  assert.equal(results(bare)["terraform_data.after_migrate[0]"], "pending");
+  assert.equal(bare.counts.replace, 3);
+  // The colored text of applying a saved plan has only the progress lines.
+  const colored = prepare(fixture("apply-failed-color.txt"));
+  assert.equal(colored.apply.planSource, "progress");
+  assert.equal(results(colored)["terraform_data.migrate[0]"], "errored");
+  assert.equal(colored.resources.find((r) => r.address === "random_id.suffix").action, "replace");
+
+  // A successful apply, with its outputs.
+  for (const name of ["apply.jsonl", "apply.txt"]) {
+    const data = prepare(fixture(name));
+    assert.equal(data.apply.status, "succeeded");
+    assert.equal(data.apply.summary.text, "Apply complete! Resources: 7 added, 2 changed, 5 destroyed.");
+    assert.deepEqual([data.apply.summary.add, data.apply.summary.change, data.apply.summary.remove], [7, 2, 5]);
+    assert.deepEqual(data.apply.outputs.map((o) => [o.name, o.sensitive]), [["password", true], ["suffix", false], ["zones", false]]);
+  }
+  assert.deepEqual(prepare(fixture("apply.jsonl")).apply.outputs[2].value, ["a", "c", "d"]);
+  assert.equal(prepare(fixture("apply.txt")).apply.outputs[2].text, 'tolist([\n  "a",\n  "c",\n  "d",\n])');
+
+  const html = renderStaticHtml(fixture("apply-failed.jsonl"), { plan: fixture("apply-failed.plan.json") });
+  assert.match(html, /<h2>Terraform apply<\/h2>/);
+  assert.match(html, /Apply failed: 1 resource failed, 1 not applied\./);
+  assert.match(html, /local-exec provisioner error/);
+  const markdown = renderMarkdown(fixture("apply.txt"));
+  assert.match(markdown, /> \[!TIP\]\n> \*\*Apply complete! Resources: 7 added, 2 changed, 5 destroyed\.\*\*/);
+  assert.match(markdown, /### Outputs\n\n```hcl\npassword = \(sensitive value\)\nsuffix = "[0-9a-f]{8}"/);
+  // A plan is still read as a plan.
+  assert.equal(prepare(fixture("text-plan.txt")).apply, undefined);
+});
+
+test("CLI combines an apply log with its plan", () => {
+  const markdown = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown",
+    "--plan", "test/fixtures/apply-failed.plan.json", "test/fixtures/apply-failed.jsonl"], { encoding: "utf8" });
+  assert.match(markdown, /> - ❌ `terraform_data\.migrate\[0\]` Creation errored after 1s\n> - ⏸️ `terraform_data\.after_migrate\[0\]` Not applied/);
+  assert.match(markdown, /<details open><summary>❌ <code>\+<\/code> <code>terraform_data\.migrate\[0\]<\/code>/);
 });

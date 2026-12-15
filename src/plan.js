@@ -1,5 +1,6 @@
 import { changedLeafCount, diffValue } from "./diff.js";
 import { isPlanText, parsePlanText } from "./text.js";
+import { isApplyLog, parseApplyLog, resultOf } from "./apply.js";
 
 export const operations = ["create", "update", "delete", "replace", "import", "move", "forget", "read"];
 
@@ -90,7 +91,8 @@ function resourceEntry(rc, id) {
   if (!kinds.length) return null;
   const description = describe(rc, actions);
   // A forgotten object stays as it is, so show it unchanged instead of deleted.
-  const diff = diffChange(null, description.action === "forget" ?
+  // The apply log names the planned action but not the attribute values.
+  const diff = change.attributes_unknown ? null : diffChange(null, description.action === "forget" ?
     { ...change, after: change.before, after_sensitive: change.before_sensitive, after_unknown: {} } : change);
   return {
     id,
@@ -101,7 +103,7 @@ function resourceEntry(rc, id) {
     name: rc.name ?? "",
     kinds,
     ...description,
-    changed: changedLeafCount(diff),
+    changed: diff ? changedLeafCount(diff) : 0,
     diff,
   };
 }
@@ -174,4 +176,66 @@ export function preparePlan(input) {
     outputs,
     drift,
   };
+}
+
+const addressParts = /^((?:module\.[^.[]+(?:\[[^\]]*\])?\.)*)(data\.)?([^.]+)\.([^.[]+)(\[.*\])?$/;
+
+// Without a plan, the resources and their actions come from the progress lines.
+function planFromResults(results) {
+  const resource_changes = [];
+  for (const record of results.byAddress.values()) {
+    const actions = [...new Set(record.steps.map((step) => step.action))];
+    if (!actions.length) continue;
+    const parts = addressParts.exec(record.address) ?? [];
+    resource_changes.push({
+      address: record.address,
+      mode: parts[2] ? "data" : "managed",
+      type: parts[3],
+      name: parts[4],
+      change: { actions, attributes_unknown: true },
+    });
+  }
+  return { resource_changes };
+}
+
+// Accepts the output of `terraform apply -json` or of `terraform apply`. The
+// plan that was applied (`terraform show -json`, or its text) adds the
+// attribute values that the JSON log leaves out.
+export function prepareApply(input, { plan } = {}) {
+  const log = parseApplyLog(input);
+  const planSource = plan != null ? "plan" : log.plan ? "log" : "progress";
+  const data = preparePlan(plan ?? log.plan ?? planFromResults(log.results));
+  const finished = log.summary != null;
+  const byAddress = new Map(data.resources.map((entry) => [entry.address, entry]));
+  const diagnostics = [];
+  for (const diagnostic of log.diagnostics) {
+    if (diagnostic.address && byAddress.has(diagnostic.address)) log.results.get(diagnostic.address).diagnostics.push(diagnostic);
+    else diagnostics.push(diagnostic);
+  }
+  const statuses = { complete: 0, errored: 0, started: 0, pending: 0, unknown: 0 };
+  for (const entry of data.resources) {
+    entry.result = resultOf(log.results.byAddress.get(entry.address), entry.action, finished);
+    statuses[entry.result.status]++;
+  }
+  const errored = statuses.errored > 0 || diagnostics.some((diagnostic) => diagnostic.severity === "error");
+  data.meta.terraformVersion = log.terraformVersion ?? data.meta.terraformVersion;
+  data.apply = {
+    source: log.source,
+    status: errored ? "failed" : finished ? "succeeded" : "incomplete",
+    summary: log.summary,
+    statuses,
+    diagnostics,
+    outputs: log.outputs,
+    // "plan": given separately; "log": printed or announced in the log;
+    // "progress": inferred from the progress lines, so unstarted changes are missing.
+    planSource,
+    attributes: data.resources.some((entry) => entry.diff),
+  };
+  return data;
+}
+
+// A plan or an apply log, as the renderers accept them.
+export function prepare(input, options = {}) {
+  if (options.plan != null || (typeof input === "string" && isApplyLog(input))) return prepareApply(input, options);
+  return preparePlan(input);
 }

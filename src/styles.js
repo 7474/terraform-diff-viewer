@@ -82,4 +82,23 @@ button.tfdv-chip[aria-pressed=true]{outline:2px solid currentColor;outline-offse
 .tfdv-section>summary{cursor:pointer;font-weight:600;font-size:1.1em}
 .tfdv-section-note{color:var(--muted);font-size:.9em}
 .tfdv-block{border:1px solid var(--border);border-radius:6px}
+.tfdv-status{font-size:1.1em;font-weight:600;padding:.5em .75em;border-radius:6px;border:1px solid}
+.tfdv-status-succeeded{color:var(--create);border-color:var(--create);background:var(--create-bg)}
+.tfdv-status-failed{color:var(--delete);border-color:var(--delete);background:var(--delete-bg)}
+.tfdv-status-incomplete{color:var(--update);border-color:var(--update);background:var(--update-bg)}
+.tfdv-c-st-complete{color:var(--create)}.tfdv-c-st-errored{color:var(--delete)}
+.tfdv-c-st-started{color:var(--update)}.tfdv-c-st-pending,.tfdv-c-st-unknown{color:var(--neutral)}
+.tfdv-badge.tfdv-c-st-complete{background:var(--create-bg)}.tfdv-badge.tfdv-c-st-errored{background:var(--delete-bg)}
+.tfdv-badge.tfdv-c-st-started{background:var(--update-bg)}
+.tfdv-badge.tfdv-c-st-pending,.tfdv-badge.tfdv-c-st-unknown{background:var(--neutral-bg)}
+.tfdv-id{font-family:var(--mono);font-size:.85em;color:var(--muted);overflow-wrap:anywhere}
+.tfdv-pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;margin:0;padding:.5em .75em;white-space:pre-wrap;overflow-wrap:anywhere}
+.tfdv-diag{border:1px solid var(--delete);border-left-width:4px;border-radius:6px;margin:.6em .75em;background:var(--delete-bg)}
+.tfdv-diag-warning{border-color:var(--update);background:var(--update-bg)}
+.tfdv-diag>strong{display:block;padding:.4em .75em 0;color:var(--delete)}
+.tfdv-diag-warning>strong{color:var(--update)}
+.tfdv-diag-where{margin:0;padding:0 .75em;color:var(--muted);font-size:.9em}
+.tfdv-diag-detail{border-top:1px solid var(--border)}
+.tfdv-prov{margin:.6em .75em;border:1px solid var(--border);border-radius:6px;background:var(--panel)}
+.tfdv-prov>p{margin:0;padding:.3em .75em;color:var(--muted);font-size:.9em;border-bottom:1px solid var(--border)}
 `;

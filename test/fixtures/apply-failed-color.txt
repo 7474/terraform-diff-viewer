@@ -1,0 +1,47 @@
+[0m[1mterraform_data.worker[0]: Destroying... [id=ea45e0b8-077b-649b-3130-bfbc27555db0][0m[0m
+[0m[1mterraform_data.legacy[0]: Destroying... [id=66be333c-f903-864b-4132-085962c42970][0m[0m
+[0m[1mterraform_data.worker[0]: Destruction complete after 0s[0m
+[0m[1mterraform_data.worker[1]: Destroying... [id=bc741491-918e-fecf-a488-bdd0356e85ca][0m[0m
+[0m[1mterraform_data.warmup[0]: Creating...[0m[0m
+[0m[1mterraform_data.app: Modifying... [id=000c80b1-741c-6863-97e5-396c0a9789a8][0m[0m
+[0m[1mterraform_data.worker[1]: Destruction complete after 0s[0m
+[0m[1mterraform_data.app: Modifications complete after 0s [id=000c80b1-741c-6863-97e5-396c0a9789a8][0m
+[0m[1mterraform_data.worker[0]: Creating...[0m[0m
+[0m[1mterraform_data.warmup[0]: Provisioning with 'local-exec'...[0m[0m
+[0m[1mterraform_data.warmup[0] (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "sleep 11"]
+[0m[1mterraform_data.legacy[0]: Destruction complete after 0s[0m
+[0m[1mterraform_data.worker[0]: Creation complete after 0s [id=c9f30092-5907-0f8a-4be3-a3d2b25be7f3][0m
+[0m[1mrandom_id.suffix: Destroying... [id=58hbLA][0m[0m
+[0m[1mrandom_password.db: Destroying... [id=none][0m[0m
+[0m[1mterraform_data.migrate[0]: Creating...[0m[0m
+[0m[1mrandom_id.suffix: Destruction complete after 0s[0m
+[0m[1mrandom_password.db: Destruction complete after 0s[0m
+[0m[1mrandom_id.suffix: Creating...[0m[0m
+[0m[1mterraform_data.migrate[0]: Provisioning with 'local-exec'...[0m[0m
+[0m[1mterraform_data.migrate[0] (local-exec):[0m [0mExecuting: ["/bin/sh" "-c" "echo 'running migration'; sleep 1; echo 'ERROR: relation \"users\" already exists' >&2; exit 1"]
+[0m[1mrandom_id.suffix: Creation complete after 0s [id=XYBLmQ][0m
+[0m[1mterraform_data.migrate[0] (local-exec):[0m [0mrunning migration
+[0m[1mterraform_data.new: Creating...[0m[0m
+[0m[1mterraform_data.new: Creation complete after 0s [id=e5937402-6de6-9417-0a5c-7ebeadbd22cd][0m
+[0m[1mdata.cloudinit_config.boot: Reading...[0m[0m
+[0m[1mdata.cloudinit_config.boot: Read complete after 0s [id=1880787347][0m
+[0m[1mrandom_password.db: Creating...[0m[0m
+[0m[1mterraform_data.boot: Modifying... [id=2bb2a07b-96a1-16bd-441f-d369cdfbca80][0m[0m
+[0m[1mterraform_data.boot: Modifications complete after 0s [id=2bb2a07b-96a1-16bd-441f-d369cdfbca80][0m
+[0m[1mrandom_password.db: Creation complete after 0s [id=none][0m
+[0m[1mterraform_data.migrate[0] (local-exec):[0m [0mERROR: relation "users" already exists
+[0m[1mterraform_data.warmup[0]: Still creating... [00m10s elapsed][0m[0m
+[0m[1mterraform_data.warmup[0]: Creation complete after 11s [id=cfab09b1-08a8-15e5-2e99-068d7524b820][0m
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mlocal-exec provisioner error[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m  with terraform_data.migrate[0],
+[31m│[0m [0m  on main.tf line 80, in resource "terraform_data" "migrate":
+[31m│[0m [0m  80:   provisioner "local-exec" [4m{[0m[0m
+[31m│[0m [0m
+[31m│[0m [0mError running command 'echo 'running migration'; sleep 1; echo 'ERROR:
+[31m│[0m [0mrelation "users" already exists' >&2; exit 1': exit status 1. Output:
+[31m│[0m [0mrunning migration
+[31m│[0m [0mERROR: relation "users" already exists
+[31m│[0m [0m
+[31m╵[0m[0m

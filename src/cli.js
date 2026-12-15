@@ -6,14 +6,25 @@ function main(args) {
   let format = "interactive";
   let output;
   let input;
+  let plan;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--help" || arg === "-h") {
-      console.log("Usage: terraform-diff-viewer [--format interactive|static|markdown] [-o output] [plan.json]\nReads `terraform show -json` JSON or `terraform plan` text output.\nReads from stdin when no input file is provided.");
+      console.log([
+        "Usage: terraform-diff-viewer [--format interactive|static|markdown] [-o output] [--plan plan.json] [input]",
+        "",
+        "input is one of:",
+        "  the JSON of `terraform show -json <planfile>`, or the text of `terraform plan`",
+        "  the output of `terraform apply -json` or `terraform apply` (shows the result of the apply)",
+        "Reads from stdin when no input file is provided.",
+        "",
+        "--plan  the applied plan, for the attribute values that an apply log leaves out",
+      ].join("\n"));
       return;
-    } else if (arg === "--format" || arg === "-o" || arg === "--output") {
+    } else if (arg === "--format" || arg === "-o" || arg === "--output" || arg === "--plan") {
       if (!args[i + 1]) throw new Error(`Missing value for ${arg}`);
       if (arg === "--format") format = args[++i];
+      else if (arg === "--plan") plan = readFileSync(args[++i], "utf8");
       else output = args[++i];
     } else if (arg.startsWith("-") || input) {
       throw new Error(`Unexpected argument: ${arg}`);
@@ -23,9 +34,8 @@ function main(args) {
   }
   const renderers = { interactive: renderInteractiveHtml, static: renderStaticHtml, markdown: renderMarkdown };
   if (!renderers[format]) throw new Error(`Unknown format: ${format}`);
-  // JSON from `terraform show -json`, or the text output of `terraform plan`.
-  const plan = readFileSync(input ?? 0, "utf8");
-  const result = renderers[format](plan);
+  // A plan (JSON or text), or the output of `terraform apply` (JSON lines or text).
+  const result = renderers[format](readFileSync(input ?? 0, "utf8"), { plan });
   if (output) writeFileSync(output, result);
   else process.stdout.write(result.endsWith("\n") ? result : `${result}\n`);
 }
