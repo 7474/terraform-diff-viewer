@@ -1,6 +1,6 @@
 # terraform-diff-viewer
 
-Terraformのplanを、操作別の集計からリソースごとの変更前後へドリルダウンして確認するビューワです。入力は `terraform show -json` の出力です（Terraformのテキスト形式の出力は入力できません）。
+Terraformのplanを、操作別の集計からリソースごとの変更前後へドリルダウンして確認するビューワです。入力は `terraform show -json` の出力（JSONプラン）か、`terraform plan` / `terraform show` のテキスト出力です。
 
 ## CLI
 
@@ -14,6 +14,7 @@ terraform show -json tfplan | node src/cli.js --format interactive -o plan.html
 terraform show -json tfplan | node src/cli.js --format markdown -o plan.md
 terraform show -json tfplan | node src/cli.js --format markdown-html -o plan.md
 terraform show -json tfplan | node src/cli.js --format static -o plan-fragment.html
+terraform plan -no-color | node src/cli.js --format markdown -o plan.md
 ```
 
 | 形式 | 用途 |
@@ -23,7 +24,22 @@ terraform show -json tfplan | node src/cli.js --format static -o plan-fragment.h
 | `markdown-html` | `markdown` と同じ用途で、差分を `diff` コードブロックではなくHTMLの表（属性のパス、変更前、変更後）で示す。GitHubがMarkdown中で許可するHTML要素だけを使う |
 | `static` | 他のHTMLに埋め込むためのHTML断片（`<style>` を含み、スクリプトは含まない） |
 
-標準入力の代わりにJSONファイルを末尾に指定できます。`-o` を省略すると標準出力に書き出します。
+標準入力の代わりにファイルを末尾に指定できます。JSONかテキストかは内容から判定します。
+
+### テキスト出力の入力
+
+CIのログに残った `terraform plan` の出力など、JSONプランが手元にない場合に使います。
+
+- 対応する出力
+  - `terraform plan` と `terraform show <planfile>` の出力
+  - 色付き（ANSIエスケープ）の出力とCRLF改行
+- JSONプランとの違い
+  - Terraformが `# (N unchanged attributes hidden)` などで省略した値は復元できないため、件数のみ表示します
+  - 機密値はテキストに含まれないため、`(sensitive value)` としてだけ表示します
+  - 値はTerraformが表示した形のまま扱います（たとえば型の違いは区別できません）
+  - 出力の先頭に、テキストから変換したことを示す注記を表示します
+- 確実な内容が必要な場合はJSONプランを使ってください
+`-o` を省略すると標準出力に書き出します。
 
 apply後の内容を確認する場合も、保存済みのプランファイルから `terraform show -json tfplan` を使用してください。プランは適用前の予定であり、実際の適用結果そのものではありません。
 

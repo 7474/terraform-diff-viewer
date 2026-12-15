@@ -1288,434 +1288,447 @@ See also the <a href="./markdown-html.html">HTML tables</a> version.</p>
 <ul>
 <li><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</li>
 <li><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced</li>
-<li><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so it must be replaced</li>
+<li><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced</li>
 <li><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</li>
 <li><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced</li>
 <li><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</li>
 </ul>
 </div>
 <h3>Resource changes</h3>
-<details><summary><code>~</code> <code>aws_cloudfront_function.rewrite</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_cloudfront_function.rewrite will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_cloudfront_function&quot; &quot;rewrite&quot; {</span>
-<span class="pl-mc">!     ~ code            = &lt;&lt;-EOT</span>
-            # (2 unchanged lines hidden)
-              var uri = request.uri;
+<details><summary><code>~</code> <code>aws_cloudfront_function.rewrite</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_cloudfront_function.rewrite will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_cloudfront_function&quot; &quot;rewrite&quot; {</span>
+<span class="pl-mc">!      ~ code                         = &lt;&lt;-EOT</span>
+             # (2 unchanged lines hidden)
+               var uri = request.uri;
 
-<span class="pl-mi1">+         +   if (request.headers.host &amp;&amp; request.headers.host.value === 'shop.example.com') {</span>
-<span class="pl-mi1">+         +     return {</span>
-<span class="pl-mi1">+         +       statusCode: 301,</span>
-<span class="pl-mi1">+         +       statusDescription: 'Moved Permanently',</span>
-<span class="pl-mi1">+         +       headers: { location: { value: 'https://www.shop.example.com' + uri } },</span>
-<span class="pl-mi1">+         +     };</span>
-<span class="pl-mi1">+         +   }</span>
-<span class="pl-mi1">+         +</span>
-              if (uri.endsWith('/')) {
-                request.uri += 'index.html';
-            # (7 unchanged lines hidden)
-        EOT
-<span class="pl-mc">!     ~ etag            = &quot;E3UN6WX5RRO2AG&quot; -&gt; (known after apply)</span>
-        id              = &quot;shop-rewrite&quot;
-<span class="pl-mc">!     ~ live_stage_etag = &quot;E3UN6WX5RRO2AG&quot; -&gt; (known after apply)</span>
-        name            = &quot;shop-rewrite&quot;
-        # (6 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>    # aws_cloudwatch_log_group.batch will be destroyed
-    # (because aws_cloudwatch_log_group.batch is not in configuration)
-<span class="pl-md">- - resource &quot;aws_cloudwatch_log_group&quot; &quot;batch&quot; {</span>
-<span class="pl-md">-     - arn  = &quot;arn:aws:logs:ap-northeast-1:123456789012:log-group:/shop/batch&quot; -&gt; null</span>
-<span class="pl-md">-     - id   = &quot;/shop/batch&quot; -&gt; null</span>
-<span class="pl-md">-     - name = &quot;/shop/batch&quot; -&gt; null</span>
-        # (9 other attributes hidden)
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_db_instance.main</code> will be updated in-place <sub>(5 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_db_instance.main will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_db_instance&quot; &quot;main&quot; {</span>
-<span class="pl-mc">!     ~ backup_retention_period = 3 -&gt; 14</span>
-<span class="pl-mc">!     ~ engine_version          = &quot;16.8&quot; -&gt; &quot;16.9&quot;</span>
-<span class="pl-mc">!     ~ engine_version_actual   = &quot;16.8&quot; -&gt; (known after apply)</span>
-        id                      = &quot;db-ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
-<span class="pl-mc">!     ~ instance_class          = &quot;db.t4g.large&quot; -&gt; &quot;db.r7g.large&quot;</span>
-<span class="pl-mc">!     ~ password                = (sensitive value)</span>
-        tags                    = {
-            Name = &quot;shop-prod&quot;
-        }
-        # (37 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_ecs_service.app</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_ecs_service.app will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_ecs_service&quot; &quot;app&quot; {</span>
-<span class="pl-mc">!     ~ desired_count   = 2 -&gt; 3</span>
-        id              = &quot;arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app&quot;
-        name            = &quot;shop-app&quot;
-<span class="pl-mc">!     ~ task_definition = &quot;arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ load_balancer {</span>
-<span class="pl-mc">!         ~ target_group_arn = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
-            # (3 unchanged attributes hidden)
-        }
-        # (19 unchanged attributes hidden)
-        # (3 unchanged blocks hidden)
-    }</pre></div>
-</details><details><summary><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced <sub>(6 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_ecs_task_definition.app must be replaced
-    # (destroy and then create replacement)
+<span class="pl-mi1">+          +   if (request.headers.host &amp;&amp; request.headers.host.value === 'shop.example.com') {</span>
+<span class="pl-mi1">+          +     return {</span>
+<span class="pl-mi1">+          +       statusCode: 301,</span>
+<span class="pl-mi1">+          +       statusDescription: 'Moved Permanently',</span>
+<span class="pl-mi1">+          +       headers: { location: { value: 'https://www.shop.example.com' + uri } },</span>
+<span class="pl-mi1">+          +     };</span>
+<span class="pl-mi1">+          +   }</span>
+<span class="pl-mi1">+          +</span>
+               if (uri.endsWith('/')) {
+                 request.uri += 'index.html';
+             # (6 unchanged lines hidden)
+         EOT
+<span class="pl-mc">!      ~ etag                         = &quot;E3UN6WX5RRO2AG&quot; -&gt; (known after apply)</span>
+         id                           = &quot;shop-rewrite&quot;
+<span class="pl-mc">!      ~ live_stage_etag              = &quot;E3UN6WX5RRO2AG&quot; -&gt; (known after apply)</span>
+         name                         = &quot;shop-rewrite&quot;
+         # (6 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>   # aws_cloudwatch_log_group.batch will be destroyed
+   # (because aws_cloudwatch_log_group.batch is not in configuration)
+<span class="pl-md">-  - resource &quot;aws_cloudwatch_log_group&quot; &quot;batch&quot; {</span>
+<span class="pl-md">-      - arn                         = &quot;arn:aws:logs:ap-northeast-1:123456789012:log-group:/shop/batch&quot; -&gt; null</span>
+<span class="pl-md">-      - id                          = &quot;/shop/batch&quot; -&gt; null</span>
+<span class="pl-md">-      - name                        = &quot;/shop/batch&quot; -&gt; null</span>
+         # (9 other attributes hidden)
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_db_instance.main</code> will be updated in-place <sub>(5 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_db_instance.main will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_db_instance&quot; &quot;main&quot; {</span>
+<span class="pl-mc">!      ~ backup_retention_period             = 3 -&gt; 14</span>
+<span class="pl-mc">!      ~ engine_version                      = &quot;16.8&quot; -&gt; &quot;16.9&quot;</span>
+<span class="pl-mc">!      ~ engine_version_actual               = &quot;16.8&quot; -&gt; (known after apply)</span>
+         id                                  = &quot;db-ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
+<span class="pl-mc">!      ~ instance_class                      = &quot;db.t4g.large&quot; -&gt; &quot;db.r7g.large&quot;</span>
+<span class="pl-mc">!      ~ password                            = (sensitive value)</span>
+         tags                                = {
+             Name = &quot;shop-prod&quot;
+         }
+         # (37 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_ecs_service.app</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_ecs_service.app will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_ecs_service&quot; &quot;app&quot; {</span>
+<span class="pl-mc">!      ~ desired_count                      = 2 -&gt; 3</span>
+         id                                 = &quot;arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app&quot;
+         name                               = &quot;shop-app&quot;
+<span class="pl-mc">!      ~ task_definition                    = &quot;arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ load_balancer {</span>
+<span class="pl-mc">!          ~ target_group_arn = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
+             # (3 unchanged attributes hidden)
+         }
+         # (19 unchanged attributes hidden)
+         # (3 unchanged blocks hidden)
+     }</pre></div>
+</details><details><summary><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced <sub>(6 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_ecs_task_definition.app must be replaced
+   # (destroy and then create replacement)
 <span class="pl-mc">!-/+ resource &quot;aws_ecs_task_definition&quot; &quot;app&quot; {</span>
-<span class="pl-mc">!     ~ arn                   = &quot;arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ container_definitions = jsonencode(  # forces replacement</span>
-<span class="pl-mc">!         ~ [</span>
-<span class="pl-mc">!             ~ {</span>
-<span class="pl-mc">!                 ~ &quot;environment&quot;       = [</span>
-<span class="pl-mi1">+                     + {</span>
-<span class="pl-mi1">+                         + &quot;name&quot;  = &quot;FEATURE_NEW_CHECKOUT&quot;</span>
-<span class="pl-mi1">+                         + &quot;value&quot; = &quot;true&quot;</span>
-                        },
-                        # (2 unchanged elements hidden)
-                    ]
-<span class="pl-mc">!                 ~ &quot;image&quot;             = &quot;123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.41.0&quot; -&gt; &quot;123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.42.0&quot;</span>
-<span class="pl-mc">!                 ~ &quot;memoryReservation&quot; = 512 -&gt; 768</span>
-                    # (9 unchanged attributes hidden)
-                },
-            ]
-        )
-<span class="pl-mc">!     ~ id                    = &quot;shop-app&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ revision              = 41 -&gt; (known after apply)</span>
-        # (20 unchanged attributes hidden)
-        # (1 unchanged block hidden)
-    }</pre></div>
-</details><details><summary><code>·</code> <code>aws_iam_role.github_actions</code> will be imported</summary><div class="highlight highlight-source-diff"><pre>    # aws_iam_role.github_actions will be imported
-    resource &quot;aws_iam_role&quot; &quot;github_actions&quot; {
-        id   = &quot;github-actions-deploy&quot;
-        name = &quot;github-actions-deploy&quot;
-        # (13 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_iam_role_policy.uploads</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_iam_role_policy.uploads will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_iam_role_policy&quot; &quot;uploads&quot; {</span>
-        id     = &quot;shop-app:uploads&quot;
-        name   = &quot;uploads&quot;
-<span class="pl-mc">!     ~ policy = jsonencode(</span>
-<span class="pl-mc">!         ~ {</span>
-<span class="pl-mc">!             ~ &quot;Statement&quot; = [</span>
-<span class="pl-mc">!                 ~ {</span>
-<span class="pl-mc">!                     ~ &quot;Action&quot;   = [</span>
-<span class="pl-mi1">+                         + &quot;s3:DeleteObject&quot;,</span>
-                            # (2 unchanged elements hidden)
-                        ]
-<span class="pl-mc">!                     ~ &quot;Resource&quot; = &quot;arn:aws:s3:::shop-prod-uploads/*&quot; -&gt; [</span>
-<span class="pl-mi1">+                         + &quot;arn:aws:s3:::shop-prod-uploads/*&quot;,</span>
-<span class="pl-mi1">+                         + &quot;arn:aws:s3:::shop-prod-thumbnails/*&quot;,</span>
-                        ]
-                        # (2 unchanged attributes hidden)
-                    },
-                    # (1 unchanged element hidden)
-                ]
-                # (1 unchanged attribute hidden)
-            }
-        )
-        # (2 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so it must be replaced <sub>(15 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_instance.bastion is tainted, so it must be replaced
-    # (destroy and then create replacement)
+<span class="pl-mc">!      ~ arn                      = &quot;arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ container_definitions    = jsonencode( # forces replacement</span>
+<span class="pl-mc">!          ~ [</span>
+<span class="pl-mc">!              ~ {</span>
+<span class="pl-mc">!                  ~ environment       = [</span>
+<span class="pl-mi1">+                      + {</span>
+<span class="pl-mi1">+                          + name  = &quot;FEATURE_NEW_CHECKOUT&quot;</span>
+<span class="pl-mi1">+                          + value = &quot;true&quot;</span>
+                         },
+                         {
+                             name  = &quot;NODE_ENV&quot;
+                             value = &quot;production&quot;
+                         },
+                         # (1 unchanged element hidden)
+                     ]
+<span class="pl-mc">!                  ~ image             = &quot;123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.41.0&quot; -&gt; &quot;123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.42.0&quot;</span>
+<span class="pl-mc">!                  ~ memoryReservation = 512 -&gt; 768</span>
+                     # (9 unchanged attributes hidden)
+                 },
+             ]
+         )
+<span class="pl-mc">!      ~ id                       = &quot;shop-app&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ revision                 = 41 -&gt; (known after apply)</span>
+         # (20 unchanged attributes hidden)
+         # (1 unchanged block hidden)
+     }</pre></div>
+</details><details><summary><code>·</code> <code>aws_iam_role.github_actions</code> will be imported</summary><div class="highlight highlight-source-diff"><pre>   # aws_iam_role.github_actions will be imported
+     resource &quot;aws_iam_role&quot; &quot;github_actions&quot; {
+         id                    = &quot;github-actions-deploy&quot;
+         name                  = &quot;github-actions-deploy&quot;
+         # (13 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_iam_role_policy.uploads</code> will be updated in-place <sub>(3 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_iam_role_policy.uploads will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_iam_role_policy&quot; &quot;uploads&quot; {</span>
+         id          = &quot;shop-app:uploads&quot;
+         name        = &quot;uploads&quot;
+<span class="pl-mc">!      ~ policy      = jsonencode(</span>
+<span class="pl-mc">!          ~ {</span>
+<span class="pl-mc">!              ~ Statement = [</span>
+                     {
+                         Action   = [
+                             &quot;s3:ListBucket&quot;,
+                         ]
+                         Effect   = &quot;Allow&quot;
+                         Resource = &quot;arn:aws:s3:::shop-prod-uploads&quot;
+                         Sid      = &quot;List&quot;
+                     },
+<span class="pl-mc">!                  ~ {</span>
+<span class="pl-mc">!                      ~ Action   = [</span>
+<span class="pl-mi1">+                          + &quot;s3:DeleteObject&quot;,</span>
+                             &quot;s3:GetObject&quot;,
+                             # (1 unchanged element hidden)
+                         ]
+<span class="pl-mc">!                      ~ Resource = &quot;arn:aws:s3:::shop-prod-uploads/*&quot; -&gt; [</span>
+<span class="pl-mi1">+                          + &quot;arn:aws:s3:::shop-prod-uploads/*&quot;,</span>
+<span class="pl-mi1">+                          + &quot;arn:aws:s3:::shop-prod-thumbnails/*&quot;,</span>
+                         ]
+                         # (2 unchanged attributes hidden)
+                     },
+                 ]
+                 # (1 unchanged attribute hidden)
+             }
+         )
+         # (2 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced <sub>(15 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_instance.bastion is tainted, so must be replaced
+   # (destroy and then create replacement)
 <span class="pl-mc">!-/+ resource &quot;aws_instance&quot; &quot;bastion&quot; {</span>
-<span class="pl-mc">!     ~ arn                          = &quot;arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0b9a8c7d6e5f40312&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ id                           = &quot;i-0b9a8c7d6e5f40312&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ instance_state               = &quot;running&quot; -&gt; (known after apply)</span>
-<span class="pl-mi1">+     + ipv6_addresses               = (known after apply)</span>
-<span class="pl-mi1">+     + outpost_arn                  = (known after apply)</span>
-<span class="pl-mi1">+     + password_data                = (known after apply)</span>
-<span class="pl-mi1">+     + placement_group              = (known after apply)</span>
-<span class="pl-mc">!     ~ primary_network_interface_id = &quot;eni-0a9b8c7d6e5f40311&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ private_dns                  = &quot;ip-10-20-1-15.ap-northeast-1.compute.internal&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ private_ip                   = &quot;10.20.1.15&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ public_dns                   = &quot;ec2-198-51-100-24.ap-northeast-1.compute.amazonaws.com&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ public_ip                    = &quot;198.51.100.24&quot; -&gt; (known after apply)</span>
-<span class="pl-mi1">+     + secondary_private_ips        = (known after apply)</span>
-<span class="pl-mi1">+     + security_groups              = (known after apply)</span>
-        tags                         = {
-            Name = &quot;shop-bastion&quot;
-        }
-<span class="pl-mc">!     ~ root_block_device {</span>
-<span class="pl-mc">!         ~ volume_id = &quot;vol-0fedcba9876543210&quot; -&gt; (known after apply)</span>
-            # (10 unchanged attributes hidden)
-        }
-        # (20 unchanged attributes hidden)
-        # (6 unchanged blocks hidden)
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_instance.web</code> will be updated in-place <sub>(5 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_instance.web will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_instance&quot; &quot;web&quot; {</span>
-        id            = &quot;i-0a1b2c3d4e5f60718&quot;
-<span class="pl-mc">!     ~ instance_type = &quot;t3.medium&quot; -&gt; &quot;t3.large&quot;</span>
-<span class="pl-mc">!     ~ tags          = {</span>
-<span class="pl-mi1">+         + Backup = &quot;daily&quot;</span>
-            # (1 unchanged attribute hidden)
-        }
-<span class="pl-mc">!     ~ tags_all      = {</span>
-<span class="pl-mi1">+         + Backup = &quot;daily&quot;</span>
-            # (4 unchanged attributes hidden)
-        }
-<span class="pl-mc">!     ~ metadata_options {</span>
-<span class="pl-mc">!         ~ http_tokens = &quot;optional&quot; -&gt; &quot;required&quot;</span>
-            # (4 unchanged attributes hidden)
-        }
-<span class="pl-mc">!     ~ root_block_device {</span>
-<span class="pl-mc">!         ~ volume_size = 20 -&gt; 40</span>
-            # (10 unchanged attributes hidden)
-        }
-        # (25 unchanged attributes hidden)
-        # (5 unchanged blocks hidden)
-    }</pre></div>
-</details><details><summary><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>    # aws_instance.worker[2] will be destroyed
-    # (because index [2] is out of range for count)
-<span class="pl-md">- - resource &quot;aws_instance&quot; &quot;worker&quot; {</span>
-<span class="pl-md">-     - arn = &quot;arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0c1d2e3f4a5b60729&quot; -&gt; null</span>
-<span class="pl-md">-     - id  = &quot;i-0c1d2e3f4a5b60729&quot; -&gt; null</span>
-        # (27 other attributes hidden)
-        # (7 other blocks hidden)
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_lambda_function.thumbnail</code> will be updated in-place <sub>(9 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_lambda_function.thumbnail will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_lambda_function&quot; &quot;thumbnail&quot; {</span>
-<span class="pl-mc">!     ~ code_sha256      = &quot;pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=&quot; -&gt; (known after apply)</span>
-        id               = &quot;shop-thumbnail&quot;
-<span class="pl-mc">!     ~ last_modified    = &quot;2026-11-20T02:14:09.000+0000&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ memory_size      = 512 -&gt; 1024</span>
-<span class="pl-mc">!     ~ qualified_arn    = &quot;arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail:$LATEST&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ source_code_hash = &quot;pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=&quot; -&gt; &quot;Qm9vdHN0cmFwX2hhc2hfY2hhbmdlZF9mb3JfZGVtbz0=&quot;</span>
-<span class="pl-mc">!     ~ source_code_size = 1834201 -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ version          = &quot;$LATEST&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ environment {</span>
-<span class="pl-mc">!         ~ variables = {</span>
-<span class="pl-mc">!             ~ LOG_LEVEL = &quot;info&quot; -&gt; &quot;warn&quot;</span>
-<span class="pl-mc">!             ~ MAX_WIDTH = &quot;800&quot; -&gt; &quot;1200&quot;</span>
-                # (1 unchanged attribute hidden)
-            }
-        }
-        # (19 unchanged attributes hidden)
-        # (3 unchanged blocks hidden)
-    }</pre></div>
-</details><details><summary><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced <sub>(8 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_lb_target_group.app must be replaced
-    # (create replacement and then destroy)
+<span class="pl-mc">!      ~ arn                                  = &quot;arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0b9a8c7d6e5f40312&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ id                                   = &quot;i-0b9a8c7d6e5f40312&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ instance_state                       = &quot;running&quot; -&gt; (known after apply)</span>
+<span class="pl-mi1">+      + ipv6_addresses                       = (known after apply)</span>
+<span class="pl-mi1">+      + outpost_arn                          = (known after apply)</span>
+<span class="pl-mi1">+      + password_data                        = (known after apply)</span>
+<span class="pl-mi1">+      + placement_group                      = (known after apply)</span>
+<span class="pl-mc">!      ~ primary_network_interface_id         = &quot;eni-0a9b8c7d6e5f40311&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ private_dns                          = &quot;ip-10-20-1-15.ap-northeast-1.compute.internal&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ private_ip                           = &quot;10.20.1.15&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ public_dns                           = &quot;ec2-198-51-100-24.ap-northeast-1.compute.amazonaws.com&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ public_ip                            = &quot;198.51.100.24&quot; -&gt; (known after apply)</span>
+<span class="pl-mi1">+      + secondary_private_ips                = (known after apply)</span>
+<span class="pl-mi1">+      + security_groups                      = (known after apply)</span>
+         tags                                 = {
+             Name = &quot;shop-bastion&quot;
+         }
+<span class="pl-mc">!      ~ root_block_device {</span>
+<span class="pl-mc">!          ~ volume_id             = &quot;vol-0fedcba9876543210&quot; -&gt; (known after apply)</span>
+             # (10 unchanged attributes hidden)
+         }
+         # (20 unchanged attributes hidden)
+         # (6 unchanged blocks hidden)
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_instance.web</code> will be updated in-place <sub>(5 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_instance.web will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_instance&quot; &quot;web&quot; {</span>
+         id                                   = &quot;i-0a1b2c3d4e5f60718&quot;
+<span class="pl-mc">!      ~ instance_type                        = &quot;t3.medium&quot; -&gt; &quot;t3.large&quot;</span>
+<span class="pl-mc">!      ~ tags                                 = {</span>
+<span class="pl-mi1">+          + Backup = &quot;daily&quot;</span>
+             # (1 unchanged attribute hidden)
+         }
+<span class="pl-mc">!      ~ tags_all                             = {</span>
+<span class="pl-mi1">+          + Backup    = &quot;daily&quot;</span>
+             # (4 unchanged attributes hidden)
+         }
+<span class="pl-mc">!      ~ metadata_options {</span>
+<span class="pl-mc">!          ~ http_tokens                 = &quot;optional&quot; -&gt; &quot;required&quot;</span>
+             # (4 unchanged attributes hidden)
+         }
+<span class="pl-mc">!      ~ root_block_device {</span>
+<span class="pl-mc">!          ~ volume_size           = 20 -&gt; 40</span>
+             # (10 unchanged attributes hidden)
+         }
+         # (25 unchanged attributes hidden)
+         # (5 unchanged blocks hidden)
+     }</pre></div>
+</details><details><summary><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>   # aws_instance.worker[2] will be destroyed
+   # (because index [2] is out of range for count)
+<span class="pl-md">-  - resource &quot;aws_instance&quot; &quot;worker&quot; {</span>
+<span class="pl-md">-      - arn                                  = &quot;arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0c1d2e3f4a5b60729&quot; -&gt; null</span>
+<span class="pl-md">-      - id                                   = &quot;i-0c1d2e3f4a5b60729&quot; -&gt; null</span>
+         # (27 other attributes hidden)
+         # (7 other blocks hidden)
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_lambda_function.thumbnail</code> will be updated in-place <sub>(9 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_lambda_function.thumbnail will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_lambda_function&quot; &quot;thumbnail&quot; {</span>
+<span class="pl-mc">!      ~ code_sha256                    = &quot;pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=&quot; -&gt; (known after apply)</span>
+         id                             = &quot;shop-thumbnail&quot;
+<span class="pl-mc">!      ~ last_modified                  = &quot;2026-11-20T02:14:09.000+0000&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ memory_size                    = 512 -&gt; 1024</span>
+<span class="pl-mc">!      ~ qualified_arn                  = &quot;arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail:$LATEST&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ source_code_hash               = &quot;pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E=&quot; -&gt; &quot;Qm9vdHN0cmFwX2hhc2hfY2hhbmdlZF9mb3JfZGVtbz0=&quot;</span>
+<span class="pl-mc">!      ~ source_code_size               = 1834201 -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ version                        = &quot;$LATEST&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ environment {</span>
+<span class="pl-mc">!          ~ variables = {</span>
+<span class="pl-mc">!              ~ LOG_LEVEL = &quot;info&quot; -&gt; &quot;warn&quot;</span>
+<span class="pl-mc">!              ~ MAX_WIDTH = &quot;800&quot; -&gt; &quot;1200&quot;</span>
+                 # (1 unchanged attribute hidden)
+             }
+         }
+         # (19 unchanged attributes hidden)
+         # (3 unchanged blocks hidden)
+     }</pre></div>
+</details><details><summary><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced <sub>(8 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_lb_target_group.app must be replaced
+   # (create replacement and then destroy)
 <span class="pl-mc">!+/- resource &quot;aws_lb_target_group&quot; &quot;app&quot; {</span>
-<span class="pl-mc">!     ~ arn                = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ arn_suffix         = &quot;targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ id                 = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ load_balancer_arns = [</span>
-<span class="pl-md">-         - &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod/50dc6c495c0c9188&quot;,</span>
-        ] -&gt; (known after apply)
-<span class="pl-mc">!     ~ name               = &quot;shop-app-20250310&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">!     ~ port               = 8080 -&gt; 3000  # forces replacement</span>
-<span class="pl-mc">!     ~ health_check {</span>
-<span class="pl-mc">!         ~ interval = 30 -&gt; 15</span>
-<span class="pl-mc">!         ~ path     = &quot;/health&quot; -&gt; &quot;/healthz&quot;</span>
-            # (7 unchanged attributes hidden)
-        }
-        # (14 unchanged attributes hidden)
-        # (1 unchanged block hidden)
-    }</pre></div>
-</details><details><summary><code>·</code> <code>aws_route53_record.web</code> has moved to aws_route53_record.www</summary><div class="highlight highlight-source-diff"><pre>    # aws_route53_record.web has moved to aws_route53_record.www
-    resource &quot;aws_route53_record&quot; &quot;www&quot; {
-        id   = &quot;Z0123456789ABCDEFGHIJ_www.shop.example.com_A&quot;
-        name = &quot;www.shop.example.com&quot;
-        alias {
-            evaluate_target_health = true
-            name                   = &quot;shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com&quot;
-            zone_id                = &quot;Z14GRHDCWA56QT&quot;
-        }
-        # (14 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>+</code> <code>aws_s3_bucket.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>    # aws_s3_bucket.assets will be created
-<span class="pl-mi1">+ + resource &quot;aws_s3_bucket&quot; &quot;assets&quot; {</span>
-<span class="pl-mi1">+     + acceleration_status                  = (known after apply)</span>
-<span class="pl-mi1">+     + acl                                  = (known after apply)</span>
-<span class="pl-mi1">+     + arn                                  = (known after apply)</span>
-<span class="pl-mi1">+     + bucket                               = &quot;shop-prod-assets&quot;</span>
-<span class="pl-mi1">+     + bucket_domain_name                   = (known after apply)</span>
-<span class="pl-mi1">+     + bucket_prefix                        = (known after apply)</span>
-<span class="pl-mi1">+     + bucket_region                        = (known after apply)</span>
-<span class="pl-mi1">+     + bucket_regional_domain_name          = (known after apply)</span>
-<span class="pl-mi1">+     + cors_rule                            = (known after apply)</span>
-<span class="pl-mi1">+     + force_destroy                        = false</span>
-<span class="pl-mi1">+     + grant                                = (known after apply)</span>
-<span class="pl-mi1">+     + hosted_zone_id                       = (known after apply)</span>
-<span class="pl-mi1">+     + id                                   = (known after apply)</span>
-<span class="pl-mi1">+     + lifecycle_rule                       = (known after apply)</span>
-<span class="pl-mi1">+     + logging                              = (known after apply)</span>
-<span class="pl-mi1">+     + object_lock_configuration            = (known after apply)</span>
-<span class="pl-mi1">+     + object_lock_enabled                  = false</span>
-<span class="pl-mi1">+     + policy                               = (known after apply)</span>
-<span class="pl-mi1">+     + region                               = &quot;ap-northeast-1&quot;</span>
-<span class="pl-mi1">+     + replication_configuration            = (known after apply)</span>
-<span class="pl-mi1">+     + request_payer                        = (known after apply)</span>
-<span class="pl-mi1">+     + server_side_encryption_configuration = (known after apply)</span>
-<span class="pl-mi1">+     + tags                                 = {</span>
-<span class="pl-mi1">+         + Name = &quot;shop-prod-assets&quot;</span>
-        }
-<span class="pl-mi1">+     + tags_all                             = {</span>
-<span class="pl-mi1">+         + Env       = &quot;prod&quot;</span>
-<span class="pl-mi1">+         + ManagedBy = &quot;terraform&quot;</span>
-<span class="pl-mi1">+         + Name      = &quot;shop-prod-assets&quot;</span>
-<span class="pl-mi1">+         + Service   = &quot;shop&quot;</span>
-        }
-<span class="pl-mi1">+     + versioning                           = (known after apply)</span>
-<span class="pl-mi1">+     + website                              = (known after apply)</span>
-<span class="pl-mi1">+     + website_domain                       = (known after apply)</span>
-<span class="pl-mi1">+     + website_endpoint                     = (known after apply)</span>
-    }</pre></div>
-</details><details><summary><code>+</code> <code>aws_s3_bucket_public_access_block.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>    # aws_s3_bucket_public_access_block.assets will be created
-<span class="pl-mi1">+ + resource &quot;aws_s3_bucket_public_access_block&quot; &quot;assets&quot; {</span>
-<span class="pl-mi1">+     + block_public_acls       = true</span>
-<span class="pl-mi1">+     + block_public_policy     = true</span>
-<span class="pl-mi1">+     + bucket                  = (known after apply)</span>
-<span class="pl-mi1">+     + id                      = (known after apply)</span>
-<span class="pl-mi1">+     + ignore_public_acls      = true</span>
-<span class="pl-mi1">+     + region                  = &quot;ap-northeast-1&quot;</span>
-<span class="pl-mi1">+     + restrict_public_buckets = true</span>
-    }</pre></div>
-</details><details><summary><code>+</code> <code>aws_s3_bucket_versioning.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>    # aws_s3_bucket_versioning.assets will be created
-<span class="pl-mi1">+ + resource &quot;aws_s3_bucket_versioning&quot; &quot;assets&quot; {</span>
-<span class="pl-mi1">+     + bucket = (known after apply)</span>
-<span class="pl-mi1">+     + id     = (known after apply)</span>
-<span class="pl-mi1">+     + region = &quot;ap-northeast-1&quot;</span>
-<span class="pl-mi1">+     + versioning_configuration {</span>
-<span class="pl-mi1">+         + mfa_delete = (known after apply)</span>
-<span class="pl-mi1">+         + status     = &quot;Enabled&quot;</span>
-        }
-    }</pre></div>
-</details><details><summary><code>~</code> <code>aws_security_group.web</code> will be updated in-place <sub>(2 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>    # aws_security_group.web will be updated in-place
-<span class="pl-mc">! ~ resource &quot;aws_security_group&quot; &quot;web&quot; {</span>
-        id   = &quot;sg-0123abcd4567ef890&quot;
-        name = &quot;shop-web&quot;
-        tags = {
-            Name = &quot;shop-web&quot;
-        }
-<span class="pl-md">-     - ingress {</span>
-<span class="pl-md">-         - cidr_blocks      = [</span>
-<span class="pl-md">-             - &quot;203.0.113.0/24&quot;,</span>
-            ]
-<span class="pl-md">-         - description      = &quot;SSH from office&quot;</span>
-<span class="pl-md">-         - from_port        = 22</span>
-<span class="pl-md">-         - ipv6_cidr_blocks = []</span>
-<span class="pl-md">-         - prefix_list_ids  = []</span>
-<span class="pl-md">-         - protocol         = &quot;tcp&quot;</span>
-<span class="pl-md">-         - security_groups  = []</span>
-<span class="pl-md">-         - self             = false</span>
-<span class="pl-md">-         - to_port          = 22</span>
-        }
-<span class="pl-mi1">+     + ingress {</span>
-<span class="pl-mi1">+         + cidr_blocks      = []</span>
-<span class="pl-mi1">+         + description      = &quot;HTTPS (IPv6)&quot;</span>
-<span class="pl-mi1">+         + from_port        = 443</span>
-<span class="pl-mi1">+         + ipv6_cidr_blocks = [</span>
-<span class="pl-mi1">+             + &quot;::/0&quot;,</span>
-            ]
-<span class="pl-mi1">+         + prefix_list_ids  = []</span>
-<span class="pl-mi1">+         + protocol         = &quot;tcp&quot;</span>
-<span class="pl-mi1">+         + security_groups  = []</span>
-<span class="pl-mi1">+         + self             = false</span>
-<span class="pl-mi1">+         + to_port          = 443</span>
-        }
-        # (8 unchanged attributes hidden)
-        # (3 unchanged blocks hidden)
-    }</pre></div>
-</details><details><summary><code>.</code> <code>aws_ssm_parameter.legacy_api_key</code> will no longer be managed by Terraform, but will not be destroyed</summary><div class="highlight highlight-source-diff"><pre>    # aws_ssm_parameter.legacy_api_key will no longer be managed by Terraform, but will not be destroyed
-  . resource &quot;aws_ssm_parameter&quot; &quot;legacy_api_key&quot; {
-        id   = &quot;/shop/prod/legacy-api-key&quot;
-        name = &quot;/shop/prod/legacy-api-key&quot;
-        # (12 unchanged attributes hidden)
-    }</pre></div>
-</details><details><summary><code>&lt;=</code> <code>data.aws_iam_policy_document.assets_read</code> will be read during apply</summary><div class="highlight highlight-source-diff"><pre>    # data.aws_iam_policy_document.assets_read will be read during apply
-    # (config refers to values not yet known)
- &lt;= data &quot;aws_iam_policy_document&quot; &quot;assets_read&quot; {
-<span class="pl-mi1">+     + id            = (known after apply)</span>
-<span class="pl-mi1">+     + json          = (known after apply)</span>
-<span class="pl-mi1">+     + minified_json = (known after apply)</span>
-<span class="pl-mi1">+     + statement {</span>
-<span class="pl-mi1">+         + actions        = [</span>
-<span class="pl-mi1">+             + &quot;s3:GetObject&quot;,</span>
-            ]
-<span class="pl-mi1">+         + condition      = []</span>
-<span class="pl-mi1">+         + effect         = &quot;Allow&quot;</span>
-<span class="pl-mi1">+         + not_principals = []</span>
-<span class="pl-mi1">+         + resources      = (known after apply)</span>
-<span class="pl-mi1">+         + sid            = &quot;CloudFrontRead&quot;</span>
-<span class="pl-mi1">+         + principals {</span>
-<span class="pl-mi1">+             + identifiers = [</span>
-<span class="pl-mi1">+                 + &quot;cloudfront.amazonaws.com&quot;,</span>
-                ]
-<span class="pl-mi1">+             + type        = &quot;Service&quot;</span>
-            }
-        }
-    }</pre></div>
-</details><details><summary><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>    # module.legacy_cache.aws_elasticache_cluster.this will be destroyed
-    # (because module.legacy_cache is not in configuration)
-<span class="pl-md">- - resource &quot;aws_elasticache_cluster&quot; &quot;this&quot; {</span>
-<span class="pl-md">-     - arn = &quot;arn:aws:elasticache:ap-northeast-1:123456789012:cluster:shop-session&quot; -&gt; null</span>
-<span class="pl-md">-     - id  = &quot;shop-session&quot; -&gt; null</span>
-        # (15 other attributes hidden)
-        # (1 other block hidden)
-    }</pre></div>
-</details><details><summary><code>+</code> <code>module.vpc.aws_route_table_association.private["ap-northeast-1d"]</code> will be created</summary><div class="highlight highlight-source-diff"><pre>    # module.vpc.aws_route_table_association.private[&quot;ap-northeast-1d&quot;] will be created
-<span class="pl-mi1">+ + resource &quot;aws_route_table_association&quot; &quot;private&quot; {</span>
-<span class="pl-mi1">+     + id             = (known after apply)</span>
-<span class="pl-mi1">+     + region         = &quot;ap-northeast-1&quot;</span>
-<span class="pl-mi1">+     + route_table_id = &quot;rtb-0abc1234def567890&quot;</span>
-<span class="pl-mi1">+     + subnet_id      = (known after apply)</span>
-    }</pre></div>
-</details><details><summary><code>+</code> <code>module.vpc.aws_subnet.private["ap-northeast-1d"]</code> will be created</summary><div class="highlight highlight-source-diff"><pre>    # module.vpc.aws_subnet.private[&quot;ap-northeast-1d&quot;] will be created
-<span class="pl-mi1">+ + resource &quot;aws_subnet&quot; &quot;private&quot; {</span>
-<span class="pl-mi1">+     + arn                                            = (known after apply)</span>
-<span class="pl-mi1">+     + assign_ipv6_address_on_creation                = false</span>
-<span class="pl-mi1">+     + availability_zone                              = &quot;ap-northeast-1d&quot;</span>
-<span class="pl-mi1">+     + availability_zone_id                           = (known after apply)</span>
-<span class="pl-mi1">+     + cidr_block                                     = &quot;10.20.13.0/24&quot;</span>
-<span class="pl-mi1">+     + enable_dns64                                   = false</span>
-<span class="pl-mi1">+     + enable_resource_name_dns_a_record_on_launch    = false</span>
-<span class="pl-mi1">+     + enable_resource_name_dns_aaaa_record_on_launch = false</span>
-<span class="pl-mi1">+     + id                                             = (known after apply)</span>
-<span class="pl-mi1">+     + ipv6_cidr_block_association_id                 = (known after apply)</span>
-<span class="pl-mi1">+     + ipv6_native                                    = false</span>
-<span class="pl-mi1">+     + map_public_ip_on_launch                        = false</span>
-<span class="pl-mi1">+     + owner_id                                       = (known after apply)</span>
-<span class="pl-mi1">+     + private_dns_hostname_type_on_launch            = (known after apply)</span>
-<span class="pl-mi1">+     + region                                         = &quot;ap-northeast-1&quot;</span>
-<span class="pl-mi1">+     + tags                                           = {</span>
-<span class="pl-mi1">+         + Name = &quot;shop-prod-private-ap-northeast-1d&quot;</span>
-<span class="pl-mi1">+         + Tier = &quot;private&quot;</span>
-        }
-<span class="pl-mi1">+     + tags_all                                       = {</span>
-<span class="pl-mi1">+         + Env       = &quot;prod&quot;</span>
-<span class="pl-mi1">+         + ManagedBy = &quot;terraform&quot;</span>
-<span class="pl-mi1">+         + Name      = &quot;shop-prod-private-ap-northeast-1d&quot;</span>
-<span class="pl-mi1">+         + Service   = &quot;shop&quot;</span>
-<span class="pl-mi1">+         + Tier      = &quot;private&quot;</span>
-        }
-<span class="pl-mi1">+     + vpc_id                                         = &quot;vpc-0123456789abcdef0&quot;</span>
-    }</pre></div>
+<span class="pl-mc">!      ~ arn                                = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ arn_suffix                         = &quot;targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ id                                 = &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ load_balancer_arns                 = [</span>
+<span class="pl-md">-          - &quot;arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod/50dc6c495c0c9188&quot;,</span>
+         ] -&gt; (known after apply)
+<span class="pl-mc">!      ~ name                               = &quot;shop-app-20250310&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!      ~ port                               = 8080 -&gt; 3000 # forces replacement</span>
+<span class="pl-mc">!      ~ health_check {</span>
+<span class="pl-mc">!          ~ interval            = 30 -&gt; 15</span>
+<span class="pl-mc">!          ~ path                = &quot;/health&quot; -&gt; &quot;/healthz&quot;</span>
+             # (7 unchanged attributes hidden)
+         }
+         # (14 unchanged attributes hidden)
+         # (1 unchanged block hidden)
+     }</pre></div>
+</details><details><summary><code>·</code> <code>aws_route53_record.web</code> has moved to aws_route53_record.www</summary><div class="highlight highlight-source-diff"><pre>   # aws_route53_record.web has moved to aws_route53_record.www
+     resource &quot;aws_route53_record&quot; &quot;www&quot; {
+         id                               = &quot;Z0123456789ABCDEFGHIJ_www.shop.example.com_A&quot;
+         name                             = &quot;www.shop.example.com&quot;
+         alias {
+             evaluate_target_health = true
+             name                   = &quot;shop-prod-1234567890.ap-northeast-1.elb.amazonaws.com&quot;
+             zone_id                = &quot;Z14GRHDCWA56QT&quot;
+         }
+         # (14 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>+</code> <code>aws_s3_bucket.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>   # aws_s3_bucket.assets will be created
+<span class="pl-mi1">+  + resource &quot;aws_s3_bucket&quot; &quot;assets&quot; {</span>
+<span class="pl-mi1">+      + acceleration_status                  = (known after apply)</span>
+<span class="pl-mi1">+      + acl                                  = (known after apply)</span>
+<span class="pl-mi1">+      + arn                                  = (known after apply)</span>
+<span class="pl-mi1">+      + bucket                               = &quot;shop-prod-assets&quot;</span>
+<span class="pl-mi1">+      + bucket_domain_name                   = (known after apply)</span>
+<span class="pl-mi1">+      + bucket_prefix                        = (known after apply)</span>
+<span class="pl-mi1">+      + bucket_region                        = (known after apply)</span>
+<span class="pl-mi1">+      + bucket_regional_domain_name          = (known after apply)</span>
+<span class="pl-mi1">+      + cors_rule                            = (known after apply)</span>
+<span class="pl-mi1">+      + force_destroy                        = false</span>
+<span class="pl-mi1">+      + grant                                = (known after apply)</span>
+<span class="pl-mi1">+      + hosted_zone_id                       = (known after apply)</span>
+<span class="pl-mi1">+      + id                                   = (known after apply)</span>
+<span class="pl-mi1">+      + lifecycle_rule                       = (known after apply)</span>
+<span class="pl-mi1">+      + logging                              = (known after apply)</span>
+<span class="pl-mi1">+      + object_lock_configuration            = (known after apply)</span>
+<span class="pl-mi1">+      + object_lock_enabled                  = false</span>
+<span class="pl-mi1">+      + policy                               = (known after apply)</span>
+<span class="pl-mi1">+      + region                               = &quot;ap-northeast-1&quot;</span>
+<span class="pl-mi1">+      + replication_configuration            = (known after apply)</span>
+<span class="pl-mi1">+      + request_payer                        = (known after apply)</span>
+<span class="pl-mi1">+      + server_side_encryption_configuration = (known after apply)</span>
+<span class="pl-mi1">+      + tags                                 = {</span>
+<span class="pl-mi1">+          + Name = &quot;shop-prod-assets&quot;</span>
+         }
+<span class="pl-mi1">+      + tags_all                             = {</span>
+<span class="pl-mi1">+          + Env       = &quot;prod&quot;</span>
+<span class="pl-mi1">+          + ManagedBy = &quot;terraform&quot;</span>
+<span class="pl-mi1">+          + Name      = &quot;shop-prod-assets&quot;</span>
+<span class="pl-mi1">+          + Service   = &quot;shop&quot;</span>
+         }
+<span class="pl-mi1">+      + versioning                           = (known after apply)</span>
+<span class="pl-mi1">+      + website                              = (known after apply)</span>
+<span class="pl-mi1">+      + website_domain                       = (known after apply)</span>
+<span class="pl-mi1">+      + website_endpoint                     = (known after apply)</span>
+     }</pre></div>
+</details><details><summary><code>+</code> <code>aws_s3_bucket_public_access_block.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>   # aws_s3_bucket_public_access_block.assets will be created
+<span class="pl-mi1">+  + resource &quot;aws_s3_bucket_public_access_block&quot; &quot;assets&quot; {</span>
+<span class="pl-mi1">+      + block_public_acls       = true</span>
+<span class="pl-mi1">+      + block_public_policy     = true</span>
+<span class="pl-mi1">+      + bucket                  = (known after apply)</span>
+<span class="pl-mi1">+      + id                      = (known after apply)</span>
+<span class="pl-mi1">+      + ignore_public_acls      = true</span>
+<span class="pl-mi1">+      + region                  = &quot;ap-northeast-1&quot;</span>
+<span class="pl-mi1">+      + restrict_public_buckets = true</span>
+     }</pre></div>
+</details><details><summary><code>+</code> <code>aws_s3_bucket_versioning.assets</code> will be created</summary><div class="highlight highlight-source-diff"><pre>   # aws_s3_bucket_versioning.assets will be created
+<span class="pl-mi1">+  + resource &quot;aws_s3_bucket_versioning&quot; &quot;assets&quot; {</span>
+<span class="pl-mi1">+      + bucket = (known after apply)</span>
+<span class="pl-mi1">+      + id     = (known after apply)</span>
+<span class="pl-mi1">+      + region = &quot;ap-northeast-1&quot;</span>
+<span class="pl-mi1">+      + versioning_configuration {</span>
+<span class="pl-mi1">+          + mfa_delete = (known after apply)</span>
+<span class="pl-mi1">+          + status     = &quot;Enabled&quot;</span>
+         }
+     }</pre></div>
+</details><details><summary><code>~</code> <code>aws_security_group.web</code> will be updated in-place <sub>(2 changes)</sub></summary><div class="highlight highlight-source-diff"><pre>   # aws_security_group.web will be updated in-place
+<span class="pl-mc">!  ~ resource &quot;aws_security_group&quot; &quot;web&quot; {</span>
+         id                     = &quot;sg-0123abcd4567ef890&quot;
+         name                   = &quot;shop-web&quot;
+         tags                   = {
+             Name = &quot;shop-web&quot;
+         }
+<span class="pl-md">-      - ingress {</span>
+<span class="pl-md">-          - cidr_blocks      = [</span>
+<span class="pl-md">-              - &quot;203.0.113.0/24&quot;,</span>
+             ]
+<span class="pl-md">-          - description      = &quot;SSH from office&quot;</span>
+<span class="pl-md">-          - from_port        = 22</span>
+<span class="pl-md">-          - ipv6_cidr_blocks = []</span>
+<span class="pl-md">-          - prefix_list_ids  = []</span>
+<span class="pl-md">-          - protocol         = &quot;tcp&quot;</span>
+<span class="pl-md">-          - security_groups  = []</span>
+<span class="pl-md">-          - self             = false</span>
+<span class="pl-md">-          - to_port          = 22</span>
+         }
+<span class="pl-mi1">+      + ingress {</span>
+<span class="pl-mi1">+          + cidr_blocks      = []</span>
+<span class="pl-mi1">+          + description      = &quot;HTTPS (IPv6)&quot;</span>
+<span class="pl-mi1">+          + from_port        = 443</span>
+<span class="pl-mi1">+          + ipv6_cidr_blocks = [</span>
+<span class="pl-mi1">+              + &quot;::/0&quot;,</span>
+             ]
+<span class="pl-mi1">+          + prefix_list_ids  = []</span>
+<span class="pl-mi1">+          + protocol         = &quot;tcp&quot;</span>
+<span class="pl-mi1">+          + security_groups  = []</span>
+<span class="pl-mi1">+          + self             = false</span>
+<span class="pl-mi1">+          + to_port          = 443</span>
+         }
+         # (8 unchanged attributes hidden)
+         # (3 unchanged blocks hidden)
+     }</pre></div>
+</details><details><summary><code>.</code> <code>aws_ssm_parameter.legacy_api_key</code> will no longer be managed by Terraform, but will not be destroyed</summary><div class="highlight highlight-source-diff"><pre>   # aws_ssm_parameter.legacy_api_key will no longer be managed by Terraform, but will not be destroyed
+   . resource &quot;aws_ssm_parameter&quot; &quot;legacy_api_key&quot; {
+         id              = &quot;/shop/prod/legacy-api-key&quot;
+         name            = &quot;/shop/prod/legacy-api-key&quot;
+         # (12 unchanged attributes hidden)
+     }</pre></div>
+</details><details><summary><code>&lt;=</code> <code>data.aws_iam_policy_document.assets_read</code> will be read during apply</summary><div class="highlight highlight-source-diff"><pre>   # data.aws_iam_policy_document.assets_read will be read during apply
+   # (config refers to values not yet known)
+  &lt;= data &quot;aws_iam_policy_document&quot; &quot;assets_read&quot; {
+<span class="pl-mi1">+      + id            = (known after apply)</span>
+<span class="pl-mi1">+      + json          = (known after apply)</span>
+<span class="pl-mi1">+      + minified_json = (known after apply)</span>
+<span class="pl-mi1">+      + statement {</span>
+<span class="pl-mi1">+          + actions        = [</span>
+<span class="pl-mi1">+              + &quot;s3:GetObject&quot;,</span>
+             ]
+<span class="pl-mi1">+          + condition      = []</span>
+<span class="pl-mi1">+          + effect         = &quot;Allow&quot;</span>
+<span class="pl-mi1">+          + not_principals = []</span>
+<span class="pl-mi1">+          + resources      = (known after apply)</span>
+<span class="pl-mi1">+          + sid            = &quot;CloudFrontRead&quot;</span>
+<span class="pl-mi1">+          + principals {</span>
+<span class="pl-mi1">+              + identifiers = [</span>
+<span class="pl-mi1">+                  + &quot;cloudfront.amazonaws.com&quot;,</span>
+                 ]
+<span class="pl-mi1">+              + type        = &quot;Service&quot;</span>
+             }
+         }
+     }</pre></div>
+</details><details><summary><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</summary><div class="highlight highlight-source-diff"><pre>   # module.legacy_cache.aws_elasticache_cluster.this will be destroyed
+   # (because module.legacy_cache is not in configuration)
+<span class="pl-md">-  - resource &quot;aws_elasticache_cluster&quot; &quot;this&quot; {</span>
+<span class="pl-md">-      - arn                      = &quot;arn:aws:elasticache:ap-northeast-1:123456789012:cluster:shop-session&quot; -&gt; null</span>
+<span class="pl-md">-      - id                       = &quot;shop-session&quot; -&gt; null</span>
+         # (15 other attributes hidden)
+         # (1 other block hidden)
+     }</pre></div>
+</details><details><summary><code>+</code> <code>module.vpc.aws_route_table_association.private["ap-northeast-1d"]</code> will be created</summary><div class="highlight highlight-source-diff"><pre>   # module.vpc.aws_route_table_association.private[&quot;ap-northeast-1d&quot;] will be created
+<span class="pl-mi1">+  + resource &quot;aws_route_table_association&quot; &quot;private&quot; {</span>
+<span class="pl-mi1">+      + id             = (known after apply)</span>
+<span class="pl-mi1">+      + region         = &quot;ap-northeast-1&quot;</span>
+<span class="pl-mi1">+      + route_table_id = &quot;rtb-0abc1234def567890&quot;</span>
+<span class="pl-mi1">+      + subnet_id      = (known after apply)</span>
+     }</pre></div>
+</details><details><summary><code>+</code> <code>module.vpc.aws_subnet.private["ap-northeast-1d"]</code> will be created</summary><div class="highlight highlight-source-diff"><pre>   # module.vpc.aws_subnet.private[&quot;ap-northeast-1d&quot;] will be created
+<span class="pl-mi1">+  + resource &quot;aws_subnet&quot; &quot;private&quot; {</span>
+<span class="pl-mi1">+      + arn                                            = (known after apply)</span>
+<span class="pl-mi1">+      + assign_ipv6_address_on_creation                = false</span>
+<span class="pl-mi1">+      + availability_zone                              = &quot;ap-northeast-1d&quot;</span>
+<span class="pl-mi1">+      + availability_zone_id                           = (known after apply)</span>
+<span class="pl-mi1">+      + cidr_block                                     = &quot;10.20.13.0/24&quot;</span>
+<span class="pl-mi1">+      + enable_dns64                                   = false</span>
+<span class="pl-mi1">+      + enable_resource_name_dns_a_record_on_launch    = false</span>
+<span class="pl-mi1">+      + enable_resource_name_dns_aaaa_record_on_launch = false</span>
+<span class="pl-mi1">+      + id                                             = (known after apply)</span>
+<span class="pl-mi1">+      + ipv6_cidr_block_association_id                 = (known after apply)</span>
+<span class="pl-mi1">+      + ipv6_native                                    = false</span>
+<span class="pl-mi1">+      + map_public_ip_on_launch                        = false</span>
+<span class="pl-mi1">+      + owner_id                                       = (known after apply)</span>
+<span class="pl-mi1">+      + private_dns_hostname_type_on_launch            = (known after apply)</span>
+<span class="pl-mi1">+      + region                                         = &quot;ap-northeast-1&quot;</span>
+<span class="pl-mi1">+      + tags                                           = {</span>
+<span class="pl-mi1">+          + Name = &quot;shop-prod-private-ap-northeast-1d&quot;</span>
+<span class="pl-mi1">+          + Tier = &quot;private&quot;</span>
+         }
+<span class="pl-mi1">+      + tags_all                                       = {</span>
+<span class="pl-mi1">+          + Env       = &quot;prod&quot;</span>
+<span class="pl-mi1">+          + ManagedBy = &quot;terraform&quot;</span>
+<span class="pl-mi1">+          + Name      = &quot;shop-prod-private-ap-northeast-1d&quot;</span>
+<span class="pl-mi1">+          + Service   = &quot;shop&quot;</span>
+<span class="pl-mi1">+          + Tier      = &quot;private&quot;</span>
+         }
+<span class="pl-mi1">+      + vpc_id                                         = &quot;vpc-0123456789abcdef0&quot;</span>
+     }</pre></div>
 </details><h3>Changes to outputs</h3>
-<div class="highlight highlight-source-diff"><pre><span class="pl-mi1">+ + assets_bucket_arn   = (known after apply)</span>
-<span class="pl-mc">! ~ bastion_public_ip   = &quot;198.51.100.24&quot; -&gt; (known after apply)</span>
-<span class="pl-mc">! ~ database_url        = (sensitive value)</span>
-<span class="pl-mc">! ~ worker_instance_ids = [</span>
-<span class="pl-md">-     - &quot;i-0c1d2e3f4a5b60729&quot;,</span>
-        # (2 unchanged elements hidden)
-    ]</pre></div>
+<div class="highlight highlight-source-diff"><pre><span class="pl-mi1">+  + assets_bucket_arn   = (known after apply)</span>
+<span class="pl-mc">!  ~ bastion_public_ip   = &quot;198.51.100.24&quot; -&gt; (known after apply)</span>
+<span class="pl-mc">!  ~ database_url        = (sensitive value)</span>
+<span class="pl-mc">!  ~ worker_instance_ids = [</span>
+         # (1 unchanged element hidden)
+         &quot;i-0d1e2f3a4b5c60702&quot;,
+<span class="pl-md">-      - &quot;i-0c1d2e3f4a5b60729&quot;,</span>
+     ]</pre></div>
 <details><summary>Objects changed outside of Terraform (2)</summary><p>Terraform detected these changes while refreshing state. They are not actions of this plan.</p>
-<div class="highlight highlight-source-diff"><pre>    # aws_db_instance.main has changed
-<span class="pl-mc">! ~ resource &quot;aws_db_instance&quot; &quot;main&quot; {</span>
-<span class="pl-mc">!     ~ backup_retention_period = 7 -&gt; 3</span>
-        id                      = &quot;db-ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
-        tags                    = {
-            Name = &quot;shop-prod&quot;
-        }
-        # (41 unchanged attributes hidden)
-    }</pre></div>
-<div class="highlight highlight-source-diff"><pre>    # aws_instance.web has changed
-<span class="pl-mc">! ~ resource &quot;aws_instance&quot; &quot;web&quot; {</span>
-        id       = &quot;i-0a1b2c3d4e5f60718&quot;
-        tags     = {
-            Name = &quot;shop-web&quot;
-        }
-<span class="pl-mc">!     ~ tags_all = {</span>
-<span class="pl-mi1">+         + PatchGroup = &quot;prod-linux&quot;</span>
-            # (4 unchanged attributes hidden)
-        }
-        # (26 unchanged attributes hidden)
-        # (7 unchanged blocks hidden)
-    }</pre></div>
+<div class="highlight highlight-source-diff"><pre>   # aws_db_instance.main has changed
+<span class="pl-mc">!  ~ resource &quot;aws_db_instance&quot; &quot;main&quot; {</span>
+<span class="pl-mc">!      ~ backup_retention_period             = 7 -&gt; 3</span>
+         id                                  = &quot;db-ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
+         tags                                = {
+             Name = &quot;shop-prod&quot;
+         }
+         # (41 unchanged attributes hidden)
+     }</pre></div>
+<div class="highlight highlight-source-diff"><pre>   # aws_instance.web has changed
+<span class="pl-mc">!  ~ resource &quot;aws_instance&quot; &quot;web&quot; {</span>
+         id                                   = &quot;i-0a1b2c3d4e5f60718&quot;
+         tags                                 = {
+             Name = &quot;shop-web&quot;
+         }
+<span class="pl-mc">!      ~ tags_all                             = {</span>
+<span class="pl-mi1">+          + PatchGroup = &quot;prod-linux&quot;</span>
+             # (4 unchanged attributes hidden)
+         }
+         # (26 unchanged attributes hidden)
+         # (7 unchanged blocks hidden)
+     }</pre></div>
 </details>
 
 </article></main></body></html>

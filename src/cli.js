@@ -9,7 +9,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--help" || arg === "-h") {
-      console.log("Usage: terraform-diff-viewer [--format interactive|static|markdown|markdown-html] [-o output] [plan.json]\nReads JSON from stdin when no input file is provided.");
+      console.log("Usage: terraform-diff-viewer [--format interactive|static|markdown|markdown-html] [-o output] [plan.json]\nReads `terraform show -json` JSON or `terraform plan` text output.\nReads from stdin when no input file is provided.");
       return;
     } else if (arg === "--format" || arg === "-o" || arg === "--output") {
       if (!args[i + 1]) throw new Error(`Missing value for ${arg}`);
@@ -28,7 +28,8 @@ function main(args) {
     "markdown-html": renderMarkdownHtml,
   };
   if (!renderers[format]) throw new Error(`Unknown format: ${format}`);
-  const plan = JSON.parse(readFileSync(input ?? 0, "utf8"));
+  // JSON from `terraform show -json`, or the text output of `terraform plan`.
+  const plan = readFileSync(input ?? 0, "utf8");
   const result = renderers[format](plan);
   if (output) writeFileSync(output, result);
   else process.stdout.write(result.endsWith("\n") ? result : `${result}\n`);

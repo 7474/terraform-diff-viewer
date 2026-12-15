@@ -10,7 +10,8 @@ export const identifyingDeleted = new Set(["arn", "id", "name"]);
 const textContext = 2;
 
 export const isIdentifier = (key) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key);
-const keyText = (key, json) => (json || !isIdentifier(key) ? JSON.stringify(key) : key);
+// Terraform quotes keys only when they are not identifiers, also inside jsonencode().
+const keyText = (key) => (isIdentifier(key) ? key : JSON.stringify(key));
 export const isNullLeaf = (node) => !node.ch && node.c !== "text" &&
   (node.b?.t ?? "null") === "null" && (node.f?.t ?? "null") === "null";
 const isBlockList = (node) => !node.j && node.c === "array" && !node.b && !node.f &&
@@ -55,7 +56,8 @@ export function highlighted(before, after) {
 
 function valueSegments(node, toNull = true) {
   if (node.a === "update") {
-    if (node.b.t === "sens" && node.f.t === "sens") return [["sens", "(sensitive value)"]];
+    // Terraform shows a sensitive value that becomes unknown as "(sensitive value)" too.
+    if (node.b.t === "sens" && (node.f.t === "sens" || node.f.t === "unk")) return [["sens", "(sensitive value)"]];
     const [left, right] = highlighted(node.b, node.f);
     return [...left, ["arrow", " -> "], ...right];
   }
@@ -95,7 +97,7 @@ class Writer {
   }
 
   replaceNote(node) {
-    return node.r ? [["rep", "  # forces replacement"]] : [];
+    return node.r ? [["rep", " # forces replacement"]] : [];
   }
 
   visible(node, { top = false, parentAction = "update" } = {}) {
@@ -131,13 +133,16 @@ class Writer {
         hiddenAttributes++;
       }
     }
-    const pad = Math.max(0, ...attributes.map((child) => keyText(child.k, json).length));
+    hiddenAttributes += node.x?.attribute ?? 0;
+    hiddenBlocks += node.x?.block ?? 0;
+    // Like Terraform, align "=" across every attribute of the object, hidden ones included.
+    const pad = Math.max(node.x?.pad ?? 0, ...children.filter((child) => !isNullLeaf(child) && (json || !isBlockList(child))).map((child) => keyText(child.k).length));
     // Like Terraform, only the outermost deleted value says "-> null".
     const toNull = top || (node.a !== "delete" && !node.f?.t);
     for (const child of attributes) this.attribute(child, depth, pad, json, toNull);
     for (const [child, elements] of blocks) {
       for (const element of elements) {
-        this.push(depth, element.a, [["key", keyText(child.k, false)], ["p", " {"], ...this.replaceNote(child)]);
+        this.push(depth, element.a, [["key", keyText(child.k)], ["p", " {"], ...this.replaceNote(child)]);
         this.members(element, depth + 1);
         this.close(depth, element, [["p", "}"]]);
       }
@@ -147,25 +152,40 @@ class Writer {
     this.hidden(depth, hiddenBlocks, "block", state);
   }
 
+  // Like Terraform, a list shows the unchanged element just before and just
+  // after each change, so that the reader can tell where the change is.
   elements(node, depth, json) {
-    let hiddenCount = 0;
+    this.hidden(depth, node.x?.element ?? 0, "element");
+    let unchanged = [];
+    let renderNext = false;
     for (const element of node.ch) {
-      if (this.visible(element, { parentAction: node.a })) this.element(element, depth, json, ",");
-      else hiddenCount++;
+      const shown = element.a !== "noop" || this.visible(element, { parentAction: node.a });
+      if (!shown && !renderNext) {
+        unchanged.push(element);
+        continue;
+      }
+      renderNext = false;
+      this.hidden(depth, unchanged.length - 1, "element");
+      if (unchanged.length) this.element(unchanged.at(-1), depth, json, ",");
+      unchanged = [];
+      if (element.a !== "noop") renderNext = true;
+      this.element(element, depth, json, ",");
     }
-    this.hidden(depth, hiddenCount, "element");
+    this.hidden(depth, unchanged.length, "element");
   }
 
   textLines(node, depth) {
     const changed = node.ch.map((line, index) => (line.a !== "noop" ? index : -1)).filter((index) => index >= 0);
-    const near = (index) => node.a !== "update" || this.showUnchanged ||
+    const perLine = node.a === "update" && !node.f;
+    const near = (index) => !perLine || this.showUnchanged ||
       changed.some((other) => Math.abs(other - index) <= textContext);
     let hiddenCount = 0;
     node.ch.forEach((line, index) => {
       if (line.a !== "noop" || near(index)) {
         this.hidden(depth, hiddenCount, "line");
         hiddenCount = 0;
-        this.push(depth, line.a, [literal(line.f ?? line.b)]);
+        // A heredoc added or removed as a whole has no marker on each line.
+        this.push(depth, perLine ? line.a : node.a, [literal(line.f ?? line.b)], perLine ? undefined : " ");
       } else {
         hiddenCount++;
       }
@@ -202,7 +222,7 @@ class Writer {
   }
 
   attribute(node, depth, pad, json, toNull = true) {
-    const head = [["key", keyText(node.k, json).padEnd(pad)], ["p", " = "]];
+    const head = [["key", keyText(node.k).padEnd(pad)], ["p", " = "]];
     if (node.ch || node.c === "text") this.composite(node, depth, head, json, toNull);
     else this.push(depth, node.a, [...head, ...valueSegments(node, toNull), ...this.replaceNote(node)]);
   }
@@ -230,7 +250,7 @@ export function resourceBodyLines(diff, options = {}, depth = 0) {
 
 export function outputLines(outputs, options = {}, depth = 0) {
   const writer = new Writer(options);
-  const pad = Math.max(0, ...outputs.map((output) => keyText(output.name, false).length));
+  const pad = Math.max(0, ...outputs.map((output) => keyText(output.name).length));
   for (const output of outputs) writer.attribute({ ...output.diff, k: output.name }, depth, pad, false);
   return writer.lines;
 }
@@ -241,8 +261,8 @@ export function headerText(entry) {
 
 // Full Terraform-like text for one resource, used by the Markdown renderer.
 export function resourceLines(entry, options = {}) {
-  const lines = [{ d: 0, m: " ", a: "noop", s: [["cmt", `# ${headerText(entry)}`]] }];
-  for (const note of entry.notes) lines.push({ d: 0, m: " ", a: "noop", s: [["cmt", `# (${note})`]] });
+  const lines = [{ d: 0, m: "", a: "noop", s: [["cmt", `# ${headerText(entry)}`]] }];
+  for (const note of entry.notes) lines.push({ d: 0, m: "", a: "noop", s: [["cmt", `# (${note})`]] });
   const keyword = entry.mode === "data" ? "data" : "resource";
   lines.push({
     d: 0, m: entry.marker, a: entry.action,
@@ -254,5 +274,8 @@ export function resourceLines(entry, options = {}) {
 }
 
 export function lineText(line) {
-  return `${"    ".repeat(line.d)}${line.m.padStart(2)} ${line.s.map(([, text]) => text).join("")}`;
+  const text = line.s.map(([, part]) => part).join("");
+  // Comment lines above a resource have no marker column.
+  if (line.m === "") return `  ${text}`;
+  return `${"    ".repeat(line.d)}${line.m.padStart(3)} ${text}`;
 }

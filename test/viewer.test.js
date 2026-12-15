@@ -36,30 +36,30 @@ test("renders a real Terraform plan like terraform show", () => {
   const data = preparePlan(realPlan);
   const text = (address) => resourceLines(data.resources.find((r) => r.address === address)).map(lineText).join("\n");
   assert.equal(text("terraform_data.a"), [
-    "   # terraform_data.a will be updated in-place",
-    ' ~ resource "terraform_data" "a" {',
-    '       id     = "b7fce51d-e5e9-71d7-8efc-fffcdb7e2c92"',
-    "     ~ input  = {",
-    '         ~ name = "a" -> "b"',
-    "         ~ tags = {",
-    '             ~ Env  = "dev" -> "prd"',
-    '             + Team = "x"',
-    "           }",
-    "       }",
-    "     ~ output = {",
-    '         - name = "a"',
-    "         - tags = {",
-    '             - Env = "dev"',
-    "           }",
-    "       } -> (known after apply)",
-    "   }",
+    "  # terraform_data.a will be updated in-place",
+    '  ~ resource "terraform_data" "a" {',
+    '        id     = "b7fce51d-e5e9-71d7-8efc-fffcdb7e2c92"',
+    "      ~ input  = {",
+    '          ~ name = "a" -> "b"',
+    "          ~ tags = {",
+    '              ~ Env  = "dev" -> "prd"',
+    '              + Team = "x"',
+    "            }",
+    "        }",
+    "      ~ output = {",
+    '          - name = "a"',
+    "          - tags = {",
+    '              - Env = "dev"',
+    "            }",
+    "        } -> (known after apply)",
+    "    }",
   ].join("\n"));
   assert.match(text("terraform_data.b"), /-\/\+ resource "terraform_data" "b"/);
-  assert.match(text("terraform_data.b"), /~ triggers_replace = "a" -> "b"  # forces replacement/);
+  assert.match(text("terraform_data.b"), /~ triggers_replace = "a" -> "b" # forces replacement/);
   assert.match(text("terraform_data.c2"), /terraform_data\.c has moved to terraform_data\.c2/);
   assert.match(text("terraform_data.d"), /will no longer be managed by Terraform, but will not be destroyed/);
   assert.doesNotMatch(text("terraform_data.d"), /-> null/);
-  assert.equal(outputLines(data.outputs).map(lineText).at(-1), " ~ s = (sensitive value)");
+  assert.equal(outputLines(data.outputs).map(lineText).at(-1), "  ~ s = (sensitive value)");
 });
 
 test("shows only changed attributes, with identifying ones as context", () => {
@@ -67,9 +67,9 @@ test("shows only changed attributes, with identifying ones as context", () => {
     before: { id: "i-1", ami: "ami-1", instance_type: "t3.micro", monitoring: true, tags: { Name: "web" } },
     after: { id: "i-1", ami: "ami-1", instance_type: "t3.small", monitoring: true, tags: { Name: "web", Env: "prod" } },
   });
-  assert.match(text, /^ {3}id {12}= "i-1"$/m);
+  assert.match(text, /^ {4}id {12}= "i-1"$/m);
   assert.match(text, /~ instance_type = "t3.micro" -> "t3.small"/);
-  assert.match(text, /\+ Env = "prod"/);
+  assert.match(text, /\+ Env  = "prod"/);
   assert.match(text, /# \(2 unchanged attributes hidden\)/);
   assert.doesNotMatch(text, /ami-1/);
   assert.match(body({ before: { a: 1, b: 2 }, after: { a: 1, b: 3 } }, { showUnchanged: true }), /a = 1/);
@@ -94,7 +94,7 @@ test("renders nested blocks, sets, JSON strings and multi-line strings readably"
   assert.match(heredoc, /~ code = <<-EOT\n\s+a\n\s+- b\n\s+\+ B\n\s+c/);
 
   const typeChange = body({ before: { r: JSON.stringify({ Resource: "x" }) }, after: { r: JSON.stringify({ Resource: ["x", "y"] }) } });
-  assert.match(typeChange, /~ "Resource" = "x" -> \[\n\s+\+ "x",\n\s+\+ "y",/);
+  assert.match(typeChange, /~ Resource = "x" -> \[\n\s+\+ "x",\n\s+\+ "y",/);
 });
 
 test("marks attributes that force replacement and summarizes destroyed resources", () => {
@@ -108,7 +108,7 @@ test("marks attributes that force replacement and summarizes destroyed resources
     }), index: 2, action_reason: "delete_because_count_index" },
   ] });
   const [replaced, deleted] = data.resources;
-  assert.match(resourceBodyLines(replaced.diff).map(lineText).join("\n"), /~ ami = "ami-1" -> "ami-2"  # forces replacement/);
+  assert.match(resourceBodyLines(replaced.diff).map(lineText).join("\n"), /~ ami = "ami-1" -> "ami-2" # forces replacement/);
   assert.deepEqual(deleted.notes, ["because index [2] is out of range for count"]);
   const compact = resourceBodyLines(deleted.diff).map(lineText).join("\n");
   assert.match(compact, /- id {2}= "i-2" -> null/);
@@ -152,9 +152,34 @@ test("Markdown output uses diff blocks that GitHub highlights", () => {
   const markdown = renderMarkdown(samplePlan);
   assert.match(markdown, /\*\*Plan: 1 to import, 8 to add, 7 to change, 6 to destroy, 1 to forget\.\*\*/);
   assert.match(markdown, /> \[!WARNING\]\n> \*\*6 resources will be destroyed or replaced\*\*/);
-  assert.match(markdown, /```diff\n {4}# aws_instance\.web will be updated in-place\n! ~ resource "aws_instance" "web" \{/);
-  assert.match(markdown, /^! {5}~ instance_type = "t3\.medium" -> "t3\.large"$/m);
+  assert.match(markdown, /```diff\n {3}# aws_instance\.web will be updated in-place\n! {2}~ resource "aws_instance" "web" \{/);
+  assert.match(markdown, /^! {6}~ instance_type += "t3\.medium" -> "t3\.large"$/m);
   assert.match(markdown, /^!-\/\+ resource "aws_ecs_task_definition" "app" \{$/m);
+});
+
+test("reads the text output of terraform plan like its JSON", () => {
+  const text = readFileSync(new URL("./fixtures/text-plan.txt", import.meta.url), "utf8");
+  const json = JSON.parse(readFileSync(new URL("./fixtures/text-plan.json", import.meta.url), "utf8"));
+  const fromText = preparePlan(text);
+  const fromJson = preparePlan(json);
+  assert.equal(fromText.meta.fromText, true);
+  assert.deepEqual(fromText.counts, fromJson.counts);
+  const render = (data) => data.resources.map((r) => resourceLines(r).map(lineText).join("\n")).join("\n");
+  // Identical, except where the text does not say what the JSON does.
+  assert.equal(render(fromText), render(fromJson));
+  assert.deepEqual(
+    fromText.resources.map((r) => [r.address, r.action, r.notes, r.previousAddress]),
+    fromJson.resources.map((r) => [r.address, r.action, r.notes, r.previousAddress]),
+  );
+  assert.match(render(fromText), /~ length += 16 -> 24 # forces replacement/);
+  assert.match(render(fromText), /- yum install -y httpd\n\s+\+ yum install -y nginx/);
+  assert.match(render(fromText), /\+ "s3:PutObject",/);
+  // ANSI colors and CRLF line endings are accepted.
+  const colored = text.replace(/^( *)~/gm, "$1\x1b[33m~\x1b[0m").replace(/\n/g, "\r\n");
+  assert.equal(render(preparePlan(colored)), render(fromText));
+  // Sensitive values stay hidden; the text never contains them anyway.
+  assert.match(renderMarkdown(text), /> \[!NOTE\]\n> Converted from the text output of terraform plan/);
+  assert.match(outputLines(fromText.outputs).map(lineText).join("\n"), /~ password = \(sensitive value\)/);
 });
 
 test("HTML-table Markdown lists changed values by path", () => {
@@ -182,7 +207,9 @@ test("CLI reads standard input and emits each format", () => {
   const html = run("static");
   assert.match(html, /example/);
   assert.doesNotMatch(html, /<script/);
-  assert.match(run("markdown"), /\+ resource "t" "n" \{\n\+ {5}\+ a = 1/);
+  assert.match(run("markdown"), /\+ {2}\+ resource "t" "n" \{\n\+ {6}\+ a = 1/);
   assert.match(run("interactive"), /^<!doctype html>/);
+  const text = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown", "test/fixtures/text-plan.txt"], { encoding: "utf8" });
+  assert.match(text, /# terraform_data\.worker\[0\] is tainted, so must be replaced/);
   assert.match(run("markdown-html"), /<td>🟢<\/td><td><code>a<\/code><\/td><td><code>1<\/code><\/td>/);
 });

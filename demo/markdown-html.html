@@ -1288,7 +1288,7 @@ See also the <a href="./markdown.html">diff code blocks</a> version.</p>
 <ul>
 <li><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</li>
 <li><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced</li>
-<li><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so it must be replaced</li>
+<li><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced</li>
 <li><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</li>
 <li><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced</li>
 <li><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</li>
@@ -1372,7 +1372,7 @@ See also the <a href="./markdown.html">diff code blocks</a> version.</p>
 <tr><td>🟡</td><td><code>policy.Statement[1].Resource</code></td><td><code>"arn:aws:s3:::shop-prod-uploads/*"</code></td><td><code>["arn:aws:s3:::shop-prod-uploads/*", "arn:aws:s3:::shop-prod-thumbnails/*"]</code></td></tr>
 </tbody>
 </table><p><sub>8 unchanged attributes hidden</sub></p>
-</details><details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so it must be replaced <sub>(15 changes)</sub></summary><p>ℹ️ destroy and then create replacement</p><table>
+</details><details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced <sub>(15 changes)</sub></summary><p>ℹ️ destroy and then create replacement</p><table>
 <thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
 <tbody>
 <tr><td>🟡</td><td><code>arn</code></td><td><code>"arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0b9a8c7d6e5f40312"</code></td><td><i>(known after apply)</i></td></tr>

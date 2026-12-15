@@ -11,7 +11,7 @@
 >
 > - `-` `aws_cloudwatch_log_group.batch` will be destroyed
 > - `-/+` `aws_ecs_task_definition.app` must be replaced
-> - `-/+` `aws_instance.bastion` is tainted, so it must be replaced
+> - `-/+` `aws_instance.bastion` is tainted, so must be replaced
 > - `-` `aws_instance.worker[2]` will be destroyed
 > - `+/-` `aws_lb_target_group.app` must be replaced
 > - `-` `module.legacy_cache.aws_elasticache_cluster.this` will be destroyed
@@ -148,7 +148,7 @@
 
 </details>
 
-<details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so it must be replaced <sub>(15 changes)</sub></summary>
+<details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced <sub>(15 changes)</sub></summary>
 
 <p>ℹ️ destroy and then create replacement</p>
 
