@@ -1,0 +1,1594 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Terraform plan — Markdown (HTML tables)</title>
+<style>.markdown-body {
+  --base-size-16: 1rem;
+  --base-size-24: 1.5rem;
+  --base-size-4: 0.25rem;
+  --base-size-40: 2.5rem;
+  --base-size-8: 0.5rem;
+  --base-text-weight-medium: 500;
+  --base-text-weight-normal: 400;
+  --base-text-weight-semibold: 600;
+  --fontStack-monospace: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace;
+  --fontStack-sansSerif: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --fgColor-accent: Highlight;
+}
+@media (prefers-color-scheme: dark) {
+  .markdown-body, [data-theme="dark"] {
+    /*dark */
+    color-scheme: dark;
+    --fgColor-accent: #4493f8;
+    --bgColor-attention-muted: #bb800926;
+    --bgColor-default: #0d1117;
+    --bgColor-muted: #151b23;
+    --bgColor-neutral-muted: #656c7633;
+    --borderColor-accent-emphasis: #1f6feb;
+    --borderColor-attention-emphasis: #9e6a03;
+    --borderColor-danger-emphasis: #da3633;
+    --borderColor-default: #3d444d;
+    --borderColor-done-emphasis: #8957e5;
+    --borderColor-success-emphasis: #238636;
+    --color-prettylights-syntax-brackethighlighter-angle: #9198a1;
+    --color-prettylights-syntax-brackethighlighter-unmatched: #f85149;
+    --color-prettylights-syntax-carriage-return-bg: #b62324;
+    --color-prettylights-syntax-carriage-return-text: #f0f6fc;
+    --color-prettylights-syntax-comment: #9198a1;
+    --color-prettylights-syntax-constant: #79c0ff;
+    --color-prettylights-syntax-constant-other-reference-link: #a5d6ff;
+    --color-prettylights-syntax-entity: #d2a8ff;
+    --color-prettylights-syntax-entity-tag: #7ee787;
+    --color-prettylights-syntax-keyword: #ff7b72;
+    --color-prettylights-syntax-markup-bold: #f0f6fc;
+    --color-prettylights-syntax-markup-changed-bg: #5a1e02;
+    --color-prettylights-syntax-markup-changed-text: #ffdfb6;
+    --color-prettylights-syntax-markup-deleted-bg: #67060c;
+    --color-prettylights-syntax-markup-deleted-text: #ffdcd7;
+    --color-prettylights-syntax-markup-heading: #1f6feb;
+    --color-prettylights-syntax-markup-ignored-bg: #1158c7;
+    --color-prettylights-syntax-markup-ignored-text: #f0f6fc;
+    --color-prettylights-syntax-markup-inserted-bg: #033a16;
+    --color-prettylights-syntax-markup-inserted-text: #aff5b4;
+    --color-prettylights-syntax-markup-italic: #f0f6fc;
+    --color-prettylights-syntax-markup-list: #f2cc60;
+    --color-prettylights-syntax-meta-diff-range: #d2a8ff;
+    --color-prettylights-syntax-storage-modifier-import: #f0f6fc;
+    --color-prettylights-syntax-string: #a5d6ff;
+    --color-prettylights-syntax-string-regexp: #7ee787;
+    --color-prettylights-syntax-sublimelinter-gutter-mark: #3d444d;
+    --color-prettylights-syntax-variable: #ffa657;
+    --fgColor-attention: #d29922;
+    --fgColor-danger: #f85149;
+    --fgColor-default: #f0f6fc;
+    --fgColor-done: #ab7df8;
+    --fgColor-muted: #9198a1;
+    --fgColor-success: #3fb950;
+    --borderColor-muted: #3d444db3;
+    --color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);
+    --color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);
+    --focus-outlineColor: var(--borderColor-accent-emphasis);
+    --borderColor-neutral-muted: var(--borderColor-muted);
+  }
+}
+@media (prefers-color-scheme: light) {
+  .markdown-body, [data-theme="light"] {
+    /*light */
+    color-scheme: light;
+    --fgColor-danger: #d1242f;
+    --bgColor-attention-muted: #fff8c5;
+    --bgColor-muted: #f6f8fa;
+    --bgColor-neutral-muted: #818b981f;
+    --borderColor-accent-emphasis: #0969da;
+    --borderColor-attention-emphasis: #9a6700;
+    --borderColor-danger-emphasis: #cf222e;
+    --borderColor-default: #d1d9e0;
+    --borderColor-done-emphasis: #8250df;
+    --borderColor-success-emphasis: #1a7f37;
+    --color-prettylights-syntax-brackethighlighter-angle: #59636e;
+    --color-prettylights-syntax-brackethighlighter-unmatched: #82071e;
+    --color-prettylights-syntax-carriage-return-bg: #cf222e;
+    --color-prettylights-syntax-carriage-return-text: #f6f8fa;
+    --color-prettylights-syntax-comment: #59636e;
+    --color-prettylights-syntax-constant: #0550ae;
+    --color-prettylights-syntax-constant-other-reference-link: #0a3069;
+    --color-prettylights-syntax-entity: #6639ba;
+    --color-prettylights-syntax-entity-tag: #0550ae;
+    --color-prettylights-syntax-invalid-illegal-text: var(--fgColor-danger);
+    --color-prettylights-syntax-keyword: #cf222e;
+    --color-prettylights-syntax-markup-changed-bg: #ffd8b5;
+    --color-prettylights-syntax-markup-changed-text: #953800;
+    --color-prettylights-syntax-markup-deleted-bg: #ffebe9;
+    --color-prettylights-syntax-markup-deleted-text: #82071e;
+    --color-prettylights-syntax-markup-heading: #0550ae;
+    --color-prettylights-syntax-markup-ignored-bg: #0550ae;
+    --color-prettylights-syntax-markup-ignored-text: #d1d9e0;
+    --color-prettylights-syntax-markup-inserted-bg: #dafbe1;
+    --color-prettylights-syntax-markup-inserted-text: #116329;
+    --color-prettylights-syntax-markup-list: #3b2300;
+    --color-prettylights-syntax-meta-diff-range: #8250df;
+    --color-prettylights-syntax-string: #0a3069;
+    --color-prettylights-syntax-string-regexp: #116329;
+    --color-prettylights-syntax-sublimelinter-gutter-mark: #818b98;
+    --color-prettylights-syntax-variable: #953800;
+    --fgColor-accent: #0969da;
+    --fgColor-attention: #9a6700;
+    --fgColor-done: #8250df;
+    --fgColor-muted: #59636e;
+    --fgColor-success: #1a7f37;
+    --bgColor-default: #ffffff;
+    --borderColor-muted: #d1d9e0b3;
+    --color-prettylights-syntax-invalid-illegal-bg: var(--bgColor-danger-muted);
+    --color-prettylights-syntax-markup-bold: #1f2328;
+    --color-prettylights-syntax-markup-italic: #1f2328;
+    --color-prettylights-syntax-storage-modifier-import: #1f2328;
+    --fgColor-default: #1f2328;
+    --focus-outlineColor: var(--borderColor-accent-emphasis);
+    --borderColor-neutral-muted: var(--borderColor-muted);
+  }
+}
+
+.markdown-body {
+  /** CSS default easing. Use for hover state changes and micro-interactions. */
+  /** Accelerating motion. Use for elements exiting the viewport (moving off-screen). */
+  /** Smooth acceleration and deceleration. Use for elements moving or morphing within the viewport. */
+  /** Decelerating motion. Use for elements entering the viewport or appearing on screen. */
+  /** Constant motion with no acceleration. Use for continuous animations like progress bars or loaders. */
+  -ms-text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  margin: 0;
+  font-weight: var(--base-text-weight-normal, 400);
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-default);
+  font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji");
+  font-size: 16px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.markdown-body a {
+  text-decoration: underline;
+  text-underline-offset: .2rem;
+}
+
+.markdown-body .octicon {
+  display: inline-block;
+  fill: currentColor;
+  vertical-align: text-bottom;
+}
+
+.markdown-body h1:hover .anchor .octicon-link:before,
+.markdown-body h2:hover .anchor .octicon-link:before,
+.markdown-body h3:hover .anchor .octicon-link:before,
+.markdown-body h4:hover .anchor .octicon-link:before,
+.markdown-body h5:hover .anchor .octicon-link:before,
+.markdown-body h6:hover .anchor .octicon-link:before {
+  width: 16px;
+  height: 16px;
+  content: ' ';
+  display: inline-block;
+  background-color: currentColor;
+  -webkit-mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' version='1.1' aria-hidden='true'><path fill-rule='evenodd' d='M7.775 3.275a.75.75 0 001.06 1.06l1.25-1.25a2 2 0 112.83 2.83l-2.5 2.5a2 2 0 01-2.83 0 .75.75 0 00-1.06 1.06 3.5 3.5 0 004.95 0l2.5-2.5a3.5 3.5 0 00-4.95-4.95l-1.25 1.25zm-4.69 9.64a2 2 0 010-2.83l2.5-2.5a2 2 0 012.83 0 .75.75 0 001.06-1.06 3.5 3.5 0 00-4.95 0l-2.5 2.5a3.5 3.5 0 004.95 4.95l1.25-1.25a.75.75 0 00-1.06-1.06l-1.25 1.25a2 2 0 01-2.83 0z'></path></svg>");
+}
+
+.markdown-body details,
+.markdown-body figcaption,
+.markdown-body figure {
+  display: block;
+}
+
+.markdown-body summary {
+  display: list-item;
+}
+
+.markdown-body [hidden] {
+  display: none !important;
+}
+
+.markdown-body a {
+  background-color: rgba(0,0,0,0);
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.markdown-body abbr[title] {
+  border-bottom: none;
+  -webkit-text-decoration: underline dotted;
+  text-decoration: underline dotted;
+}
+
+.markdown-body b,
+.markdown-body strong {
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body dfn {
+  font-style: italic;
+}
+
+.markdown-body h1 {
+  margin: .67em 0;
+  font-weight: var(--base-text-weight-semibold, 600);
+  padding-bottom: .3em;
+  font-size: 2em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body mark {
+  background-color: var(--bgColor-attention-muted);
+  color: var(--fgColor-default);
+}
+
+.markdown-body small {
+  font-size: 90%;
+}
+
+.markdown-body sub,
+.markdown-body sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+.markdown-body sub {
+  bottom: -0.25em;
+}
+
+.markdown-body sup {
+  top: -0.5em;
+}
+
+.markdown-body img {
+  border-style: none;
+  max-width: 100%;
+  box-sizing: content-box;
+}
+
+.markdown-body code,
+.markdown-body kbd,
+.markdown-body pre,
+.markdown-body samp {
+  font-family: monospace;
+  font-size: 1em;
+}
+
+.markdown-body figure {
+  margin: 1em var(--base-size-40);
+}
+
+.markdown-body hr {
+  box-sizing: content-box;
+  overflow: hidden;
+  background: rgba(0,0,0,0);
+  border-bottom: 1px solid var(--borderColor-muted);
+  height: .25em;
+  padding: 0;
+  margin: var(--base-size-24) 0;
+  background-color: var(--borderColor-default);
+  border: 0;
+}
+
+.markdown-body input {
+  font: inherit;
+  margin: 0;
+  overflow: visible;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.markdown-body [type=button],
+.markdown-body [type=reset],
+.markdown-body [type=submit] {
+  -webkit-appearance: button;
+  appearance: button;
+}
+
+.markdown-body [type=checkbox],
+.markdown-body [type=radio] {
+  box-sizing: border-box;
+  padding: 0;
+}
+
+.markdown-body [type=number]::-webkit-inner-spin-button,
+.markdown-body [type=number]::-webkit-outer-spin-button {
+  height: auto;
+}
+
+.markdown-body [type=search]::-webkit-search-cancel-button,
+.markdown-body [type=search]::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.markdown-body ::-webkit-input-placeholder {
+  color: inherit;
+  opacity: .54;
+}
+
+.markdown-body ::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  appearance: button;
+  font: inherit;
+}
+
+.markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.markdown-body ::placeholder {
+  color: var(--fgColor-muted);
+  opacity: 1;
+}
+
+.markdown-body hr::before {
+  display: table;
+  content: "";
+}
+
+.markdown-body hr::after {
+  display: table;
+  clear: both;
+  content: "";
+}
+
+.markdown-body table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  font-variant: tabular-nums;
+}
+
+.markdown-body td,
+.markdown-body th {
+  padding: 0;
+}
+
+.markdown-body details summary {
+  cursor: pointer;
+}
+
+.markdown-body a:focus,
+.markdown-body [role=button]:focus,
+.markdown-body input[type=radio]:focus,
+.markdown-body input[type=checkbox]:focus {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.markdown-body a:focus:not(:focus-visible),
+.markdown-body [role=button]:focus:not(:focus-visible),
+.markdown-body input[type=radio]:focus:not(:focus-visible),
+.markdown-body input[type=checkbox]:focus:not(:focus-visible) {
+  outline: solid 1px rgba(0,0,0,0);
+}
+
+.markdown-body a:focus-visible,
+.markdown-body [role=button]:focus-visible,
+.markdown-body input[type=radio]:focus-visible,
+.markdown-body input[type=checkbox]:focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.markdown-body a:not([class]):focus,
+.markdown-body a:not([class]):focus-visible,
+.markdown-body input[type=radio]:focus,
+.markdown-body input[type=radio]:focus-visible,
+.markdown-body input[type=checkbox]:focus,
+.markdown-body input[type=checkbox]:focus-visible {
+  outline-offset: 0;
+}
+
+.markdown-body kbd {
+  display: inline-block;
+  padding: var(--base-size-4);
+  font: 11px var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  line-height: 10px;
+  color: var(--fgColor-default);
+  vertical-align: middle;
+  background-color: var(--bgColor-muted);
+  border: solid 1px var(--borderColor-neutral-muted);
+  border-bottom-color: var(--borderColor-neutral-muted);
+  border-radius: 6px;
+  box-shadow: inset 0 -1px 0 var(--borderColor-neutral-muted);
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3,
+.markdown-body h4,
+.markdown-body h5,
+.markdown-body h6 {
+  margin-top: var(--base-size-24);
+  margin-bottom: var(--base-size-16);
+  font-weight: var(--base-text-weight-semibold, 600);
+  line-height: 1.25;
+}
+
+.markdown-body h2 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  padding-bottom: .3em;
+  font-size: 1.5em;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body h3 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: 1.25em;
+}
+
+.markdown-body h4 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: 1em;
+}
+
+.markdown-body h5 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: .875em;
+}
+
+.markdown-body h6 {
+  font-weight: var(--base-text-weight-semibold, 600);
+  font-size: .85em;
+  color: var(--fgColor-muted);
+}
+
+.markdown-body p {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.markdown-body blockquote {
+  margin: 0;
+  padding: 0 1em;
+  color: var(--fgColor-muted);
+  border-left: .25em solid var(--borderColor-default);
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-left: 2em;
+}
+
+.markdown-body ol ol,
+.markdown-body ul ol {
+  list-style-type: lower-roman;
+}
+
+.markdown-body ul ul ol,
+.markdown-body ul ol ol,
+.markdown-body ol ul ol,
+.markdown-body ol ol ol {
+  list-style-type: lower-alpha;
+}
+
+.markdown-body dd {
+  margin-left: 0;
+}
+
+.markdown-body tt,
+.markdown-body code,
+.markdown-body samp {
+  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-size: 12px;
+}
+
+.markdown-body pre {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace);
+  font-size: 12px;
+  word-wrap: normal;
+}
+
+.markdown-body .octicon {
+  display: inline-block;
+  overflow: visible !important;
+  vertical-align: text-bottom;
+  fill: currentColor;
+}
+
+.markdown-body input::-webkit-outer-spin-button,
+.markdown-body input::-webkit-inner-spin-button {
+  margin: 0;
+  appearance: none;
+}
+
+.markdown-body .mr-2 {
+  margin-right: var(--base-size-8, 8px) !important;
+}
+
+.markdown-body::before {
+  display: table;
+  content: "";
+}
+
+.markdown-body::after {
+  display: table;
+  clear: both;
+  content: "";
+}
+
+.markdown-body>*:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body>*:last-child {
+  margin-bottom: 0 !important;
+}
+
+.markdown-body a:not([href]) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.markdown-body .absent {
+  color: var(--fgColor-danger);
+}
+
+.markdown-body .anchor {
+  float: left;
+  padding-right: var(--base-size-4);
+  margin-left: -20px;
+  line-height: 1;
+}
+
+.markdown-body .anchor:focus {
+  outline: none;
+}
+
+.markdown-body p,
+.markdown-body blockquote,
+.markdown-body ul,
+.markdown-body ol,
+.markdown-body dl,
+.markdown-body table,
+.markdown-body pre,
+.markdown-body details {
+  margin-top: 0;
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body blockquote>:first-child {
+  margin-top: 0;
+}
+
+.markdown-body blockquote>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body h1 .octicon-link,
+.markdown-body h2 .octicon-link,
+.markdown-body h3 .octicon-link,
+.markdown-body h4 .octicon-link,
+.markdown-body h5 .octicon-link,
+.markdown-body h6 .octicon-link {
+  color: var(--fgColor-default);
+  vertical-align: middle;
+  visibility: hidden;
+}
+
+.markdown-body h1:hover .anchor,
+.markdown-body h2:hover .anchor,
+.markdown-body h3:hover .anchor,
+.markdown-body h4:hover .anchor,
+.markdown-body h5:hover .anchor,
+.markdown-body h6:hover .anchor {
+  text-decoration: none;
+}
+
+.markdown-body h1:hover .anchor .octicon-link,
+.markdown-body h2:hover .anchor .octicon-link,
+.markdown-body h3:hover .anchor .octicon-link,
+.markdown-body h4:hover .anchor .octicon-link,
+.markdown-body h5:hover .anchor .octicon-link,
+.markdown-body h6:hover .anchor .octicon-link {
+  visibility: visible;
+}
+
+.markdown-body h1 tt,
+.markdown-body h1 code,
+.markdown-body h2 tt,
+.markdown-body h2 code,
+.markdown-body h3 tt,
+.markdown-body h3 code,
+.markdown-body h4 tt,
+.markdown-body h4 code,
+.markdown-body h5 tt,
+.markdown-body h5 code,
+.markdown-body h6 tt,
+.markdown-body h6 code {
+  padding: 0 .2em;
+  font-size: inherit;
+}
+
+.markdown-body summary h1,
+.markdown-body summary h2,
+.markdown-body summary h3,
+.markdown-body summary h4,
+.markdown-body summary h5,
+.markdown-body summary h6 {
+  display: inline-block;
+}
+
+.markdown-body summary h1 .anchor,
+.markdown-body summary h2 .anchor,
+.markdown-body summary h3 .anchor,
+.markdown-body summary h4 .anchor,
+.markdown-body summary h5 .anchor,
+.markdown-body summary h6 .anchor {
+  margin-left: -40px;
+}
+
+.markdown-body summary h1,
+.markdown-body summary h2 {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.markdown-body ul.no-list,
+.markdown-body ol.no-list {
+  padding: 0;
+  list-style-type: none;
+}
+
+.markdown-body ol[type="a s"] {
+  list-style-type: lower-alpha;
+}
+
+.markdown-body ol[type="A s"] {
+  list-style-type: upper-alpha;
+}
+
+.markdown-body ol[type="i s"] {
+  list-style-type: lower-roman;
+}
+
+.markdown-body ol[type="I s"] {
+  list-style-type: upper-roman;
+}
+
+.markdown-body ol[type="1"] {
+  list-style-type: decimal;
+}
+
+.markdown-body div>ol:not([type]) {
+  list-style-type: decimal;
+}
+
+.markdown-body ul ul,
+.markdown-body ul ol,
+.markdown-body ol ol,
+.markdown-body ol ul {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.markdown-body li>p {
+  margin-top: var(--base-size-16);
+}
+
+.markdown-body li+li {
+  margin-top: .25em;
+}
+
+.markdown-body dl {
+  padding: 0;
+}
+
+.markdown-body dl dt {
+  padding: 0;
+  margin-top: var(--base-size-16);
+  font-size: 1em;
+  font-style: italic;
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body dl dd {
+  padding: 0 var(--base-size-16);
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body table th {
+  font-weight: var(--base-text-weight-semibold, 600);
+}
+
+.markdown-body table th,
+.markdown-body table td {
+  padding: 6px 13px;
+  border: 1px solid var(--borderColor-default);
+}
+
+.markdown-body table td>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body table tr {
+  background-color: var(--bgColor-default);
+  border-top: 1px solid var(--borderColor-muted);
+}
+
+.markdown-body table tr:nth-child(2n) {
+  background-color: var(--bgColor-muted);
+}
+
+.markdown-body table img {
+  background-color: rgba(0,0,0,0);
+}
+
+.markdown-body img[align=right] {
+  padding-left: 20px;
+}
+
+.markdown-body img[align=left] {
+  padding-right: 20px;
+}
+
+.markdown-body .emoji {
+  max-width: none;
+  vertical-align: text-top;
+  background-color: rgba(0,0,0,0);
+}
+
+.markdown-body span.frame {
+  display: block;
+  overflow: hidden;
+}
+
+.markdown-body span.frame>span {
+  display: block;
+  float: left;
+  width: auto;
+  padding: 7px;
+  margin: 13px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--borderColor-default);
+}
+
+.markdown-body span.frame span img {
+  display: block;
+  float: left;
+}
+
+.markdown-body span.frame span span {
+  display: block;
+  padding: 5px 0 0;
+  clear: both;
+  color: var(--fgColor-default);
+}
+
+.markdown-body span.align-center {
+  display: block;
+  overflow: hidden;
+  clear: both;
+}
+
+.markdown-body span.align-center>span {
+  display: block;
+  margin: 13px auto 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+.markdown-body span.align-center span img {
+  margin: 0 auto;
+  text-align: center;
+}
+
+.markdown-body span.align-right {
+  display: block;
+  overflow: hidden;
+  clear: both;
+}
+
+.markdown-body span.align-right>span {
+  display: block;
+  margin: 13px 0 0;
+  overflow: hidden;
+  text-align: right;
+}
+
+.markdown-body span.align-right span img {
+  margin: 0;
+  text-align: right;
+}
+
+.markdown-body span.float-left {
+  display: block;
+  float: left;
+  margin-right: 13px;
+  overflow: hidden;
+}
+
+.markdown-body span.float-left span {
+  margin: 13px 0 0;
+}
+
+.markdown-body span.float-right {
+  display: block;
+  float: right;
+  margin-left: 13px;
+  overflow: hidden;
+}
+
+.markdown-body span.float-right>span {
+  display: block;
+  margin: 13px auto 0;
+  overflow: hidden;
+  text-align: right;
+}
+
+.markdown-body code,
+.markdown-body tt {
+  padding: .2em .4em;
+  margin: 0;
+  font-size: 85%;
+  white-space: break-spaces;
+  background-color: var(--bgColor-neutral-muted);
+  border-radius: 6px;
+}
+
+.markdown-body code br,
+.markdown-body tt br {
+  display: none;
+}
+
+.markdown-body del code {
+  text-decoration: inherit;
+}
+
+.markdown-body samp {
+  font-size: 85%;
+}
+
+.markdown-body pre code {
+  font-size: 100%;
+}
+
+.markdown-body pre>code {
+  padding: 0;
+  margin: 0;
+  word-break: normal;
+  white-space: pre;
+  background: rgba(0,0,0,0);
+  border: 0;
+}
+
+.markdown-body .highlight {
+  margin-bottom: var(--base-size-16);
+}
+
+.markdown-body .highlight pre {
+  margin-bottom: 0;
+  word-break: normal;
+}
+
+.markdown-body .highlight pre,
+.markdown-body pre {
+  padding: var(--base-size-16);
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  color: var(--fgColor-default);
+  background-color: var(--bgColor-muted);
+  border-radius: 6px;
+}
+
+.markdown-body pre code,
+.markdown-body pre tt {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  line-height: inherit;
+  word-wrap: normal;
+  background-color: rgba(0,0,0,0);
+  border: 0;
+}
+
+.markdown-body .csv-data td,
+.markdown-body .csv-data th {
+  padding: 5px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.markdown-body .csv-data .blob-num {
+  padding: 10px var(--base-size-8) 9px;
+  text-align: right;
+  background: var(--bgColor-default);
+  border: 0;
+}
+
+.markdown-body .csv-data tr {
+  border-top: 0;
+}
+
+.markdown-body .csv-data th {
+  font-weight: var(--base-text-weight-semibold, 600);
+  background: var(--bgColor-muted);
+  border-top: 0;
+}
+
+.markdown-body [data-footnote-ref]::before {
+  content: "[";
+}
+
+.markdown-body [data-footnote-ref]::after {
+  content: "]";
+}
+
+.markdown-body .footnotes {
+  font-size: 12px;
+  color: var(--fgColor-muted);
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.markdown-body .footnotes ol {
+  padding-left: var(--base-size-16);
+}
+
+.markdown-body .footnotes ol ul {
+  display: inline-block;
+  padding-left: var(--base-size-16);
+  margin-top: var(--base-size-16);
+}
+
+.markdown-body .footnotes li {
+  position: relative;
+}
+
+.markdown-body .footnotes li:target::before {
+  position: absolute;
+  top: calc(var(--base-size-8)*-1);
+  right: calc(var(--base-size-8)*-1);
+  bottom: calc(var(--base-size-8)*-1);
+  left: calc(var(--base-size-24)*-1);
+  pointer-events: none;
+  content: "";
+  border: 2px solid var(--borderColor-accent-emphasis);
+  border-radius: 6px;
+}
+
+.markdown-body .footnotes li:target {
+  color: var(--fgColor-default);
+}
+
+.markdown-body .footnotes .data-footnote-backref g-emoji {
+  font-family: monospace;
+}
+
+.markdown-body .pl-c {
+  color: var(--color-prettylights-syntax-comment);
+}
+
+.markdown-body .pl-c1,
+.markdown-body .pl-s .pl-v {
+  color: var(--color-prettylights-syntax-constant);
+}
+
+.markdown-body .pl-e,
+.markdown-body .pl-en {
+  color: var(--color-prettylights-syntax-entity);
+}
+
+.markdown-body .pl-smi,
+.markdown-body .pl-s .pl-s1 {
+  color: var(--color-prettylights-syntax-storage-modifier-import);
+}
+
+.markdown-body .pl-ent {
+  color: var(--color-prettylights-syntax-entity-tag);
+}
+
+.markdown-body .pl-k {
+  color: var(--color-prettylights-syntax-keyword);
+}
+
+.markdown-body .pl-s,
+.markdown-body .pl-pds,
+.markdown-body .pl-s .pl-pse .pl-s1,
+.markdown-body .pl-sr,
+.markdown-body .pl-sr .pl-cce,
+.markdown-body .pl-sr .pl-sre,
+.markdown-body .pl-sr .pl-sra {
+  color: var(--color-prettylights-syntax-string);
+}
+
+.markdown-body .pl-v,
+.markdown-body .pl-smw {
+  color: var(--color-prettylights-syntax-variable);
+}
+
+.markdown-body .pl-bu {
+  color: var(--color-prettylights-syntax-brackethighlighter-unmatched);
+}
+
+.markdown-body .pl-ii {
+  color: var(--color-prettylights-syntax-invalid-illegal-text);
+  background-color: var(--color-prettylights-syntax-invalid-illegal-bg);
+}
+
+.markdown-body .pl-c2 {
+  color: var(--color-prettylights-syntax-carriage-return-text);
+  background-color: var(--color-prettylights-syntax-carriage-return-bg);
+}
+
+.markdown-body .pl-sr .pl-cce {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-string-regexp);
+}
+
+.markdown-body .pl-ml {
+  color: var(--color-prettylights-syntax-markup-list);
+}
+
+.markdown-body .pl-mh,
+.markdown-body .pl-mh .pl-en,
+.markdown-body .pl-ms {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-markup-heading);
+}
+
+.markdown-body .pl-mi {
+  font-style: italic;
+  color: var(--color-prettylights-syntax-markup-italic);
+}
+
+.markdown-body .pl-mb {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-markup-bold);
+}
+
+.markdown-body .pl-md {
+  color: var(--color-prettylights-syntax-markup-deleted-text);
+  background-color: var(--color-prettylights-syntax-markup-deleted-bg);
+}
+
+.markdown-body .pl-mi1 {
+  color: var(--color-prettylights-syntax-markup-inserted-text);
+  background-color: var(--color-prettylights-syntax-markup-inserted-bg);
+}
+
+.markdown-body .pl-mc {
+  color: var(--color-prettylights-syntax-markup-changed-text);
+  background-color: var(--color-prettylights-syntax-markup-changed-bg);
+}
+
+.markdown-body .pl-mi2 {
+  color: var(--color-prettylights-syntax-markup-ignored-text);
+  background-color: var(--color-prettylights-syntax-markup-ignored-bg);
+}
+
+.markdown-body .pl-mdr {
+  font-weight: bold;
+  color: var(--color-prettylights-syntax-meta-diff-range);
+}
+
+.markdown-body .pl-ba {
+  color: var(--color-prettylights-syntax-brackethighlighter-angle);
+}
+
+.markdown-body .pl-sg {
+  color: var(--color-prettylights-syntax-sublimelinter-gutter-mark);
+}
+
+.markdown-body .pl-corl {
+  text-decoration: underline;
+  color: var(--color-prettylights-syntax-constant-other-reference-link);
+}
+
+.markdown-body [role=button]:focus:not(:focus-visible),
+.markdown-body [role=tabpanel][tabindex="0"]:focus:not(:focus-visible),
+.markdown-body button:focus:not(:focus-visible),
+.markdown-body summary:focus:not(:focus-visible),
+.markdown-body a:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.markdown-body [tabindex="0"]:focus:not(:focus-visible),
+.markdown-body details-dialog:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.markdown-body g-emoji {
+  display: inline-block;
+  min-width: 1ch;
+  font-family: "Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol";
+  font-size: 1em;
+  font-style: normal !important;
+  font-weight: var(--base-text-weight-normal, 400);
+  line-height: 1;
+  vertical-align: -0.075em;
+}
+
+.markdown-body g-emoji img {
+  width: 1em;
+  height: 1em;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote) {
+  display: block;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote):not(:has(.snippet-clipboard-content,>pre)) {
+  width: fit-content;
+}
+
+.markdown-body a:has(>p,>div,>pre,>blockquote):has(.snippet-clipboard-content,>pre):focus-visible {
+  outline: 2px solid var(--focus-outlineColor);
+  outline-offset: 2px;
+}
+
+.markdown-body .task-list-item {
+  list-style-type: none;
+}
+
+.markdown-body .task-list-item label {
+  font-weight: var(--base-text-weight-normal, 400);
+}
+
+.markdown-body .task-list-item.enabled label {
+  cursor: pointer;
+}
+
+.markdown-body .task-list-item+.task-list-item {
+  margin-top: var(--base-size-4);
+}
+
+.markdown-body .task-list-item .handle {
+  display: none;
+}
+
+.markdown-body .task-list-item-checkbox {
+  margin: 0 .2em .25em -1.4em;
+  vertical-align: middle;
+}
+
+.markdown-body ul:dir(rtl) .task-list-item-checkbox {
+  margin: 0 -1.6em .25em .2em;
+}
+
+.markdown-body ol:dir(rtl) .task-list-item-checkbox {
+  margin: 0 -1.6em .25em .2em;
+}
+
+.markdown-body .contains-task-list:hover .task-list-item-convert-container,
+.markdown-body .contains-task-list:focus-within .task-list-item-convert-container {
+  display: block;
+  width: auto;
+  height: 24px;
+  overflow: visible;
+  clip-path: none;
+}
+
+.markdown-body ::-webkit-calendar-picker-indicator {
+  filter: invert(50%);
+}
+
+.markdown-body .markdown-alert {
+  padding: var(--base-size-8) var(--base-size-16);
+  margin-bottom: var(--base-size-16);
+  color: inherit;
+  border-left: .25em solid var(--borderColor-default);
+}
+
+.markdown-body .markdown-alert>:first-child {
+  margin-top: 0;
+}
+
+.markdown-body .markdown-alert>:last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body .markdown-alert .markdown-alert-title {
+  display: flex;
+  font-weight: var(--base-text-weight-medium, 500);
+  align-items: center;
+  line-height: 1;
+}
+
+.markdown-body .markdown-alert.markdown-alert-note {
+  border-left-color: var(--borderColor-accent-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-note .markdown-alert-title {
+  color: var(--fgColor-accent);
+}
+
+.markdown-body .markdown-alert.markdown-alert-important {
+  border-left-color: var(--borderColor-done-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-important .markdown-alert-title {
+  color: var(--fgColor-done);
+}
+
+.markdown-body .markdown-alert.markdown-alert-warning {
+  border-left-color: var(--borderColor-attention-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-warning .markdown-alert-title {
+  color: var(--fgColor-attention);
+}
+
+.markdown-body .markdown-alert.markdown-alert-tip {
+  border-left-color: var(--borderColor-success-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-tip .markdown-alert-title {
+  color: var(--fgColor-success);
+}
+
+.markdown-body .markdown-alert.markdown-alert-caution {
+  border-left-color: var(--borderColor-danger-emphasis);
+}
+
+.markdown-body .markdown-alert.markdown-alert-caution .markdown-alert-title {
+  color: var(--fgColor-danger);
+}
+
+.markdown-body>*:first-child>.heading-element:first-child {
+  margin-top: 0 !important;
+}
+
+.markdown-body .highlight pre:has(+.zeroclipboard-container) {
+  min-height: 52px;
+}
+
+
+body{margin:0;background:#fff}@media (prefers-color-scheme:dark){body{background:#0d1117}}
+main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 3rem}
+.demo-note{font:14px/1.5 system-ui,sans-serif;color:#59636e;border-bottom:1px solid #d1d9e0;padding-bottom:.75rem;margin-bottom:1.5rem}
+.demo-note a{color:#0969da}
+.markdown-body{border:1px solid #d1d9e0;border-radius:6px;padding:1rem 1.5rem}
+@media (prefers-color-scheme:dark){.demo-note{color:#9198a1;border-color:#3d444d}.demo-note a{color:#4493f8}.markdown-body{border-color:#3d444d}}</style></head>
+<body><main><p class="demo-note">Markdown (HTML tables): <a href="./plan-html.md">plan-html.md</a> rendered as a GitHub pull request comment.
+See also the <a href="./markdown.html">diff code blocks</a> version.</p>
+<article class="markdown-body">
+<h2>Terraform plan</h2>
+<p><strong>Plan: 1 to import, 8 to add, 7 to change, 6 to destroy, 1 to forget.</strong></p>
+<table>
+<thead>
+<tr>
+<th align="center">Create</th>
+<th align="center">Update</th>
+<th align="center">Destroy</th>
+<th align="center">Replace</th>
+<th align="center">Import</th>
+<th align="center">Move</th>
+<th align="center">Forget</th>
+<th align="center">Read</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="center">8</td>
+<td align="center">7</td>
+<td align="center">6</td>
+<td align="center">3</td>
+<td align="center">1</td>
+<td align="center">1</td>
+<td align="center">1</td>
+<td align="center">1</td>
+</tr>
+</tbody></table>
+<div class="markdown-alert markdown-alert-warning"><p class="markdown-alert-title">Warning</p><p><strong>6 resources will be destroyed or replaced</strong></p>
+<ul>
+<li><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</li>
+<li><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced</li>
+<li><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced</li>
+<li><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</li>
+<li><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced</li>
+<li><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</li>
+</ul>
+</div>
+<h3>Resource changes</h3>
+<details><summary><code>~</code> <code>aws_cloudfront_function.rewrite</code> will be updated in-place <sub>(3 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>code</code></td><td colspan="2"><pre>+   if (request.headers.host &amp;&amp; request.headers.host.value === 'shop.example.com') {
++     return {
++       statusCode: 301,
++       statusDescription: 'Moved Permanently',
++       headers: { location: { value: 'https://www.shop.example.com' + uri } },
++     };
++   }
++ </pre></td></tr>
+<tr><td>🟡</td><td><code>etag</code></td><td><code>"E3UN6WX5RRO2AG"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"shop-rewrite"</code></td></tr>
+<tr><td>🟡</td><td><code>live_stage_etag</code></td><td><code>"E3UN6WX5RRO2AG"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"shop-rewrite"</code></td></tr>
+</tbody>
+</table><p><sub>6 unchanged attributes hidden</sub></p>
+</details><details><summary><code>-</code> <code>aws_cloudwatch_log_group.batch</code> will be destroyed</summary><p>ℹ️ because aws_cloudwatch_log_group.batch is not in configuration</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🔴</td><td><code>arn</code></td><td><code>"arn:aws:logs:ap-northeast-1:123456789012:log-group:/shop/batch"</code></td></tr>
+<tr><td>🔴</td><td><code>id</code></td><td><code>"/shop/batch"</code></td></tr>
+<tr><td>🔴</td><td><code>name</code></td><td><code>"/shop/batch"</code></td></tr>
+</tbody>
+</table><p><sub>9 other attributes hidden</sub></p>
+</details><details><summary><code>~</code> <code>aws_db_instance.main</code> will be updated in-place <sub>(5 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>backup_retention_period</code></td><td><code>3</code></td><td><code>14</code></td></tr>
+<tr><td>🟡</td><td><code>engine_version</code></td><td><code>"16.<b>8</b>"</code></td><td><code>"16.<b>9</b>"</code></td></tr>
+<tr><td>🟡</td><td><code>engine_version_actual</code></td><td><code>"16.8"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"db-ABCDEFGHIJKLMNOPQRSTUVWXY"</code></td></tr>
+<tr><td>🟡</td><td><code>instance_class</code></td><td><code>"db.<b>t4</b>g.large"</code></td><td><code>"db.<b>r7</b>g.large"</code></td></tr>
+<tr><td>🟡</td><td><code>password</code></td><td><i>(sensitive value)</i></td><td><i>(sensitive value)</i></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-prod" }</code></td></tr>
+</tbody>
+</table><p><sub>37 unchanged attributes hidden</sub></p>
+</details><details><summary><code>~</code> <code>aws_ecs_service.app</code> will be updated in-place <sub>(3 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>desired_count</code></td><td><code>2</code></td><td><code>3</code></td></tr>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-app"</code></td></tr>
+<tr><td>🟡</td><td><code>load_balancer[0].target_group_arn</code></td><td><code>"arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"shop-app"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+<tr><td>🟡</td><td><code>task_definition</code></td><td><code>"arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41"</code></td><td><i>(known after apply)</i></td></tr>
+</tbody>
+</table><p><sub>24 unchanged attributes hidden</sub></p>
+</details><details><summary><code>-/+</code> <code>aws_ecs_task_definition.app</code> must be replaced <sub>(6 changes)</sub></summary><p>ℹ️ destroy and then create replacement</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>arn</code></td><td><code>"arn:aws:ecs:ap-northeast-1:123456789012:task-definition/shop-app:41"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>container_definitions[0].environment[0]</code><br><b>⚠️ forces replacement</b></td><td></td><td><code>{ "name" = "FEATURE_NEW_CHECKOUT", "value" = "true" }</code></td></tr>
+<tr><td>🟡</td><td><code>container_definitions[0].image</code><br><b>⚠️ forces replacement</b></td><td><code>"123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.4<b>1</b>.0"</code></td><td><code>"123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/shop-app:v1.4<b>2</b>.0"</code></td></tr>
+<tr><td>🟡</td><td><code>container_definitions[0].memoryReservation</code><br><b>⚠️ forces replacement</b></td><td><code>512</code></td><td><code>768</code></td></tr>
+<tr><td>🟡</td><td><code>id</code></td><td><code>"shop-app"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>revision</code></td><td><code>41</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+</tbody>
+</table><p><sub>31 unchanged attributes hidden</sub></p>
+</details><details><summary><code>·</code> <code>aws_iam_role.github_actions</code> will be imported</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"github-actions-deploy"</code></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"github-actions-deploy"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+</tbody>
+</table><p><sub>12 unchanged attributes hidden</sub></p>
+</details><details><summary><code>~</code> <code>aws_iam_role_policy.uploads</code> will be updated in-place <sub>(3 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"shop-app:uploads"</code></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"uploads"</code></td></tr>
+<tr><td>🟢</td><td><code>policy.Statement[1].Action[0]</code></td><td></td><td><code>"s3:DeleteObject"</code></td></tr>
+<tr><td>🟡</td><td><code>policy.Statement[1].Resource</code></td><td><code>"arn:aws:s3:::shop-prod-uploads/*"</code></td><td><code>["arn:aws:s3:::shop-prod-uploads/*", "arn:aws:s3:::shop-prod-thumbnails/*"]</code></td></tr>
+</tbody>
+</table><p><sub>8 unchanged attributes hidden</sub></p>
+</details><details><summary><code>-/+</code> <code>aws_instance.bastion</code> is tainted, so must be replaced <sub>(15 changes)</sub></summary><p>ℹ️ destroy and then create replacement</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>arn</code></td><td><code>"arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0b9a8c7d6e5f40312"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>id</code></td><td><code>"i-0b9a8c7d6e5f40312"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>instance_state</code></td><td><code>"running"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>ipv6_addresses</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>outpost_arn</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>password_data</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>placement_group</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>primary_network_interface_id</code></td><td><code>"eni-0a9b8c7d6e5f40311"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>private_dns</code></td><td><code>"ip-10-20-1-15.ap-northeast-1.compute.internal"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>private_ip</code></td><td><code>"10.20.1.15"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>public_dns</code></td><td><code>"ec2-198-51-100-24.ap-northeast-1.compute.amazonaws.com"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>public_ip</code></td><td><code>"198.51.100.24"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>root_block_device[0].volume_id</code></td><td><code>"vol-0fedcba9876543210"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>secondary_private_ips</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>security_groups</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-bastion" }</code></td></tr>
+</tbody>
+</table><p><sub>36 unchanged attributes hidden</sub></p>
+</details><details><summary><code>~</code> <code>aws_instance.web</code> will be updated in-place <sub>(5 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"i-0a1b2c3d4e5f60718"</code></td></tr>
+<tr><td>🟡</td><td><code>instance_type</code></td><td><code>"t3.<b>medium</b>"</code></td><td><code>"t3.<b>large</b>"</code></td></tr>
+<tr><td>🟡</td><td><code>metadata_options[0].http_tokens</code></td><td><code>"optional"</code></td><td><code>"required"</code></td></tr>
+<tr><td>🟡</td><td><code>root_block_device[0].volume_size</code></td><td><code>20</code></td><td><code>40</code></td></tr>
+<tr><td>🟢</td><td><code>tags.Backup</code></td><td></td><td><code>"daily"</code></td></tr>
+<tr><td>🟢</td><td><code>tags_all.Backup</code></td><td></td><td><code>"daily"</code></td></tr>
+</tbody>
+</table><p><sub>49 unchanged attributes hidden</sub></p>
+</details><details><summary><code>-</code> <code>aws_instance.worker[2]</code> will be destroyed</summary><p>ℹ️ because index [2] is out of range for count</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🔴</td><td><code>arn</code></td><td><code>"arn:aws:ec2:ap-northeast-1:123456789012:instance/i-0c1d2e3f4a5b60729"</code></td></tr>
+<tr><td>🔴</td><td><code>id</code></td><td><code>"i-0c1d2e3f4a5b60729"</code></td></tr>
+</tbody>
+</table><p><sub>34 other attributes hidden</sub></p>
+</details><details><summary><code>~</code> <code>aws_lambda_function.thumbnail</code> will be updated in-place <sub>(9 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>code_sha256</code></td><td><code>"pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E="</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>environment[0].variables.LOG_LEVEL</code></td><td><code>"info"</code></td><td><code>"warn"</code></td></tr>
+<tr><td>🟡</td><td><code>environment[0].variables.MAX_WIDTH</code></td><td><code>"<b>8</b>00"</code></td><td><code>"<b>12</b>00"</code></td></tr>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"shop-thumbnail"</code></td></tr>
+<tr><td>🟡</td><td><code>last_modified</code></td><td><code>"2026-11-20T02:14:09.000+0000"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>memory_size</code></td><td><code>512</code></td><td><code>1024</code></td></tr>
+<tr><td>🟡</td><td><code>qualified_arn</code></td><td><code>"arn:aws:lambda:ap-northeast-1:123456789012:function:shop-thumbnail:$LATEST"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>source_code_hash</code></td><td><code>"pX4x0xU3nUoJk2bKZ0lTn3D9d7xY0YqC0YH0eV2xw8E="</code></td><td><code>"Qm9vdHN0cmFwX2hhc2hfY2hhbmdlZF9mb3JfZGVtbz0="</code></td></tr>
+<tr><td>🟡</td><td><code>source_code_size</code></td><td><code>1834201</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+<tr><td>🟡</td><td><code>version</code></td><td><code>"$LATEST"</code></td><td><i>(known after apply)</i></td></tr>
+</tbody>
+</table><p><sub>22 unchanged attributes hidden</sub></p>
+</details><details><summary><code>+/-</code> <code>aws_lb_target_group.app</code> must be replaced <sub>(8 changes)</sub></summary><p>ℹ️ create replacement and then destroy</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>arn</code></td><td><code>"arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>arn_suffix</code></td><td><code>"targetgroup/shop-app-20250310/6d0ecf831eec9f09"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>health_check[0].interval</code></td><td><code>30</code></td><td><code>15</code></td></tr>
+<tr><td>🟡</td><td><code>health_check[0].path</code></td><td><code>"/health"</code></td><td><code>"/health<b>z</b>"</code></td></tr>
+<tr><td>🟡</td><td><code>id</code></td><td><code>"arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-app-20250310/6d0ecf831eec9f09"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>load_balancer_arns</code></td><td><code>["arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod/50dc6c495c0c9188"]</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>name</code></td><td><code>"shop-app-20250310"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>port</code><br><b>⚠️ forces replacement</b></td><td><code>8080</code></td><td><code>3000</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+</tbody>
+</table><p><sub>21 unchanged attributes hidden</sub></p>
+</details><details><summary><code>·</code> <code>aws_route53_record.web</code> has moved to aws_route53_record.www</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"Z0123456789ABCDEFGHIJ_www.shop.example.com_A"</code></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"www.shop.example.com"</code></td></tr>
+</tbody>
+</table><p><sub>15 unchanged attributes hidden</sub></p>
+</details><details><summary><code>+</code> <code>aws_s3_bucket.assets</code> will be created</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>acceleration_status</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>acl</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>arn</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>bucket</code></td><td><code>"shop-prod-assets"</code></td></tr>
+<tr><td>🟢</td><td><code>bucket_domain_name</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>bucket_prefix</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>bucket_region</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>bucket_regional_domain_name</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>cors_rule</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>force_destroy</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>grant</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>hosted_zone_id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>lifecycle_rule</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>logging</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>object_lock_configuration</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>object_lock_enabled</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>policy</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>region</code></td><td><code>"ap-northeast-1"</code></td></tr>
+<tr><td>🟢</td><td><code>replication_configuration</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>request_payer</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>server_side_encryption_configuration</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>tags</code></td><td><code>{ Name = "shop-prod-assets" }</code></td></tr>
+<tr><td>🟢</td><td><code>tags_all</code></td><td><code>{ Env = "prod", ManagedBy = "terraform", Service = "shop", Name = "shop-prod-assets" }</code></td></tr>
+<tr><td>🟢</td><td><code>versioning</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>website</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>website_domain</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>website_endpoint</code></td><td><i>(known after apply)</i></td></tr>
+</tbody>
+</table></details><details><summary><code>+</code> <code>aws_s3_bucket_public_access_block.assets</code> will be created</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>block_public_acls</code></td><td><code>true</code></td></tr>
+<tr><td>🟢</td><td><code>block_public_policy</code></td><td><code>true</code></td></tr>
+<tr><td>🟢</td><td><code>bucket</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>ignore_public_acls</code></td><td><code>true</code></td></tr>
+<tr><td>🟢</td><td><code>region</code></td><td><code>"ap-northeast-1"</code></td></tr>
+<tr><td>🟢</td><td><code>restrict_public_buckets</code></td><td><code>true</code></td></tr>
+</tbody>
+</table></details><details><summary><code>+</code> <code>aws_s3_bucket_versioning.assets</code> will be created</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>bucket</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>region</code></td><td><code>"ap-northeast-1"</code></td></tr>
+<tr><td>🟢</td><td><code>versioning_configuration</code></td><td><code>[{ status = "Enabled", mfa_delete = (known after apply) }]</code></td></tr>
+</tbody>
+</table></details><details><summary><code>~</code> <code>aws_security_group.web</code> will be updated in-place <sub>(2 changes)</sub></summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"sg-0123abcd4567ef890"</code></td></tr>
+<tr><td>🔴</td><td><code>ingress[0]</code></td><td><code>{ cidr_blocks = ["203.0.113.0/24"], description = "SSH from office", from_port = 22, ipv6_cidr_blocks = [], prefix_list_ids = [], protocol = "tcp", security_groups = [], self = false, to_port = 22 }</code></td><td></td></tr>
+<tr><td>🟢</td><td><code>ingress[1]</code></td><td></td><td><code>{ cidr_blocks = [], description = "HTTPS (IPv6)", from_port = 443, ipv6_cidr_blocks = ["::/0"], prefix_list_ids = [], protocol = "tcp", security_groups = [], self = false, to_port = 443 }</code></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"shop-web"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-web" }</code></td></tr>
+</tbody>
+</table><p><sub>11 unchanged attributes hidden</sub></p>
+</details><details><summary><code>.</code> <code>aws_ssm_parameter.legacy_api_key</code> will no longer be managed by Terraform, but will not be destroyed</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"/shop/prod/legacy-api-key"</code></td></tr>
+<tr><td>⚪</td><td><code>name</code></td><td colspan="2"><code>"/shop/prod/legacy-api-key"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{}</code></td></tr>
+</tbody>
+</table><p><sub>11 unchanged attributes hidden</sub></p>
+</details><details><summary><code>&lt;=</code> <code>data.aws_iam_policy_document.assets_read</code> will be read during apply</summary><p>ℹ️ config refers to values not yet known</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>json</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>minified_json</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>statement</code></td><td><code>[{ actions = ["s3:GetObject"], condition = [], effect = "Allow", not_principals = [], principals = [{ identifiers = ["cloudfront.amazonaws.com"], type = "Service" }], sid = "CloudFrontRead", resources = (known after apply) }]</code></td></tr>
+</tbody>
+</table></details><details><summary><code>-</code> <code>module.legacy_cache.aws_elasticache_cluster.this</code> will be destroyed</summary><p>ℹ️ because module.legacy_cache is not in configuration</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🔴</td><td><code>arn</code></td><td><code>"arn:aws:elasticache:ap-northeast-1:123456789012:cluster:shop-session"</code></td></tr>
+<tr><td>🔴</td><td><code>id</code></td><td><code>"shop-session"</code></td></tr>
+</tbody>
+</table><p><sub>16 other attributes hidden</sub></p>
+</details><details><summary><code>+</code> <code>module.vpc.aws_route_table_association.private["ap-northeast-1d"]</code> will be created</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>region</code></td><td><code>"ap-northeast-1"</code></td></tr>
+<tr><td>🟢</td><td><code>route_table_id</code></td><td><code>"rtb-0abc1234def567890"</code></td></tr>
+<tr><td>🟢</td><td><code>subnet_id</code></td><td><i>(known after apply)</i></td></tr>
+</tbody>
+</table></details><details><summary><code>+</code> <code>module.vpc.aws_subnet.private["ap-northeast-1d"]</code> will be created</summary><table>
+<thead><tr><th></th><th>Attribute</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>arn</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>assign_ipv6_address_on_creation</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>availability_zone</code></td><td><code>"ap-northeast-1d"</code></td></tr>
+<tr><td>🟢</td><td><code>availability_zone_id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>cidr_block</code></td><td><code>"10.20.13.0/24"</code></td></tr>
+<tr><td>🟢</td><td><code>enable_dns64</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>enable_resource_name_dns_a_record_on_launch</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>enable_resource_name_dns_aaaa_record_on_launch</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>ipv6_cidr_block_association_id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>ipv6_native</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>map_public_ip_on_launch</code></td><td><code>false</code></td></tr>
+<tr><td>🟢</td><td><code>owner_id</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>private_dns_hostname_type_on_launch</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟢</td><td><code>region</code></td><td><code>"ap-northeast-1"</code></td></tr>
+<tr><td>🟢</td><td><code>tags</code></td><td><code>{ Name = "shop-prod-private-ap-northeast-1d", Tier = "private" }</code></td></tr>
+<tr><td>🟢</td><td><code>tags_all</code></td><td><code>{ Env = "prod", ManagedBy = "terraform", Service = "shop", Name = "shop-prod-private-ap-northeast-1d", Tier = "private" }</code></td></tr>
+<tr><td>🟢</td><td><code>vpc_id</code></td><td><code>"vpc-0123456789abcdef0"</code></td></tr>
+</tbody>
+</table></details><h3>Changes to outputs</h3>
+<table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟢</td><td><code>assets_bucket_arn</code></td><td></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>bastion_public_ip</code></td><td><code>"198.51.100.24"</code></td><td><i>(known after apply)</i></td></tr>
+<tr><td>🟡</td><td><code>database_url</code></td><td><i>(sensitive value)</i></td><td><i>(sensitive value)</i></td></tr>
+<tr><td>🔴</td><td><code>worker_instance_ids[2]</code></td><td><code>"i-0c1d2e3f4a5b60729"</code></td><td></td></tr>
+</tbody>
+</table><p><sub>2 unchanged attributes hidden</sub></p>
+<details><summary>Objects changed outside of Terraform (2)</summary><p>Terraform detected these changes while refreshing state. They are not actions of this plan.</p>
+<p><code>aws_db_instance.main</code> has changed</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>🟡</td><td><code>backup_retention_period</code></td><td><code>7</code></td><td><code>3</code></td></tr>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"db-ABCDEFGHIJKLMNOPQRSTUVWXY"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-prod" }</code></td></tr>
+</tbody>
+</table><p><sub>41 unchanged attributes hidden</sub></p>
+<p><code>aws_instance.web</code> has changed</p><table>
+<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"i-0a1b2c3d4e5f60718"</code></td></tr>
+<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-web" }</code></td></tr>
+<tr><td>🟢</td><td><code>tags_all.PatchGroup</code></td><td></td><td><code>"prod-linux"</code></td></tr>
+</tbody>
+</table><p><sub>37 unchanged attributes hidden</sub></p>
+</details>
+
+</article></main></body></html>

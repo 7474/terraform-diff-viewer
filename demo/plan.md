@@ -523,7 +523,7 @@
 
 </details>
 
-<details><summary><code>+</code> <code>module.vpc.aws_route_table_association.private[&quot;ap-northeast-1d&quot;]</code> will be created</summary>
+<details><summary><code>+</code> <code>module.vpc.aws_route_table_association.private["ap-northeast-1d"]</code> will be created</summary>
 
 ```diff
    # module.vpc.aws_route_table_association.private["ap-northeast-1d"] will be created
@@ -537,7 +537,7 @@
 
 </details>
 
-<details><summary><code>+</code> <code>module.vpc.aws_subnet.private[&quot;ap-northeast-1d&quot;]</code> will be created</summary>
+<details><summary><code>+</code> <code>module.vpc.aws_subnet.private["ap-northeast-1d"]</code> will be created</summary>
 
 ```diff
    # module.vpc.aws_subnet.private["ap-northeast-1d"] will be created

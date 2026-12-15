@@ -41,11 +41,11 @@ button.tfdv-chip[aria-pressed=true]{outline:2px solid currentColor;outline-offse
 .tfdv-toolbar button{font:inherit;padding:.25em .7em;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--fg);cursor:pointer}
 .tfdv-toolbar label{display:inline-flex;align-items:center;gap:.35em}
 .tfdv-count{color:var(--muted);margin-left:auto}
-.tfdv-res{border:1px solid var(--border);border-left:4px solid var(--neutral);border-radius:6px;margin:0 0 .75em;background:var(--bg)}
+.tfdv-res{border:1px solid var(--border);border-left:4px solid var(--neutral);border-radius:6px;margin:0 0 .4em;background:var(--bg)}
 .tfdv-res-create{border-left-color:var(--create)}.tfdv-res-update{border-left-color:var(--update)}
 .tfdv-res-delete{border-left-color:var(--delete)}.tfdv-res-replace{border-left-color:var(--replace)}
 .tfdv-res-import,.tfdv-res-read{border-left-color:var(--import)}
-.tfdv-res>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .6em;padding:.5em .75em;cursor:pointer;color:var(--fg);background:var(--panel);border-radius:0 5px 5px 0}
+.tfdv-res>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em .6em;padding:.35em .75em;cursor:pointer;color:var(--fg);background:var(--panel);border-radius:0 5px 5px 0}
 .tfdv-res[open]>summary{border-bottom:1px solid var(--border);border-radius:0 5px 0 0}
 .tfdv-badge{display:inline-block;font-size:.8em;font-weight:600;padding:.05em .55em;border-radius:4px;white-space:nowrap;border:1px solid currentColor}
 .tfdv-badge.tfdv-c-create{background:var(--create-bg)}.tfdv-badge.tfdv-c-update{background:var(--update-bg)}
@@ -55,6 +55,9 @@ button.tfdv-chip[aria-pressed=true]{outline:2px solid currentColor;outline-offse
 .tfdv-addr{font-family:var(--mono);font-weight:600;overflow-wrap:anywhere}
 .tfdv-addr .tfdv-mod{color:var(--muted);font-weight:400}
 .tfdv-sentence{color:var(--muted)}
+.tfdv-keys{display:inline-flex;flex-wrap:wrap;gap:.3em;font-size:.82em;color:var(--muted)}
+.tfdv-keys code{font-family:var(--mono);background:var(--update-bg);color:var(--fg);border-radius:4px;padding:0 .35em}
+.tfdv-keys code.tfdv-key-rep{background:var(--delete-bg);color:var(--delete);font-weight:600}
 .tfdv-stat{margin-left:auto;color:var(--muted);font-size:.85em;white-space:nowrap}
 .tfdv-notes{margin:0;padding:.4em .9em 0;list-style:none;color:var(--muted);font-size:.9em}
 .tfdv-notes li::before{content:"\\2139\\FE0E  "}

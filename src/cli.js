@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync, writeFileSync } from "node:fs";
-import { renderInteractiveHtml, renderMarkdown, renderStaticHtml } from "./html.js";
+import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "./html.js";
 
 function main(args) {
   let format = "interactive";
@@ -9,7 +9,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === "--help" || arg === "-h") {
-      console.log("Usage: terraform-diff-viewer [--format interactive|static|markdown] [-o output] [plan.json]\nReads `terraform show -json` JSON or `terraform plan` text output.\nReads from stdin when no input file is provided.");
+      console.log("Usage: terraform-diff-viewer [--format interactive|static|markdown|markdown-html] [-o output] [plan.json]\nReads `terraform show -json` JSON or `terraform plan` text output.\nReads from stdin when no input file is provided.");
       return;
     } else if (arg === "--format" || arg === "-o" || arg === "--output") {
       if (!args[i + 1]) throw new Error(`Missing value for ${arg}`);
@@ -21,7 +21,12 @@ function main(args) {
       input = arg;
     }
   }
-  const renderers = { interactive: renderInteractiveHtml, static: renderStaticHtml, markdown: renderMarkdown };
+  const renderers = {
+    interactive: renderInteractiveHtml,
+    static: renderStaticHtml,
+    markdown: renderMarkdown,
+    "markdown-html": renderMarkdownHtml,
+  };
   if (!renderers[format]) throw new Error(`Unknown format: ${format}`);
   // JSON from `terraform show -json`, or the text output of `terraform plan`.
   const plan = readFileSync(input ?? 0, "utf8");
