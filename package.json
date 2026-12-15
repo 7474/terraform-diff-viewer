@@ -26,7 +26,9 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "github-markdown-css": "5.9.0",
+    "marked": "18.4.2"
   },
   "license": "ISC"
 }

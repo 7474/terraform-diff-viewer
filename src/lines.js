@@ -4,19 +4,19 @@
 // text is the same everywhere and stays readable without colors.
 
 const markers = { create: "+", delete: "-", update: "~", noop: " " };
-const identifying = new Set(["id", "name", "tags"]);
+export const identifying = new Set(["id", "name", "tags"]);
 // A destroyed resource lists only these unless all attributes are requested.
-const identifyingDeleted = new Set(["arn", "id", "name"]);
+export const identifyingDeleted = new Set(["arn", "id", "name"]);
 const textContext = 2;
 
-const isIdentifier = (key) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key);
+export const isIdentifier = (key) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(key);
 const keyText = (key, json) => (json || !isIdentifier(key) ? JSON.stringify(key) : key);
-const isNullLeaf = (node) => !node.ch && node.c !== "text" &&
+export const isNullLeaf = (node) => !node.ch && node.c !== "text" &&
   (node.b?.t ?? "null") === "null" && (node.f?.t ?? "null") === "null";
 const isBlockList = (node) => !node.j && node.c === "array" && !node.b && !node.f &&
   node.ch.length > 0 && node.ch.every((element) => element.c === "object" && !element.b && !element.f);
 
-function literal(leaf) {
+export function literal(leaf) {
   switch (leaf.t) {
     case "str": return ["str", JSON.stringify(leaf.v)];
     case "num": return ["num", leaf.v];
@@ -30,7 +30,7 @@ function literal(leaf) {
 
 // Splits a changed value into unchanged prefix, changed middle and unchanged suffix
 // so that e.g. only the differing part of an AMI ID or image tag is emphasized.
-function highlighted(before, after) {
+export function highlighted(before, after) {
   const [, left] = literal(before);
   const [, right] = literal(after);
   const plain = [

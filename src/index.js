@@ -64,6 +64,18 @@ function Address({ address }) {
     match[2]);
 }
 
+const visibleKeys = 6;
+
+// Changed top-level attributes, so that a collapsed card still says what changes.
+function KeyList({ keys }) {
+  const shown = keys.slice(0, visibleKeys);
+  return h("span", { className: "tfdv-keys" },
+    shown.map(({ key, replace }) => h("code", {
+      key, className: replace ? "tfdv-key-rep" : undefined, title: replace ? "Forces replacement" : undefined,
+    }, key)),
+    keys.length > shown.length && h("span", null, `+${keys.length - shown.length}`));
+}
+
 function ResourceCard({ entry, showUnchanged, open, drift = false }) {
   const badges = [];
   if (drift) {
@@ -80,6 +92,7 @@ function ResourceCard({ entry, showUnchanged, open, drift = false }) {
       badges.map(([kind, text]) => h("span", { key: kind, className: `tfdv-badge tfdv-c-${kind}` }, text)),
       h(Address, { address: entry.address }),
       h("span", { className: "tfdv-sentence" }, sentence),
+      entry.changedKeys.length > 0 && h(KeyList, { keys: entry.changedKeys }),
       entry.changed > 0 && (drift || entry.action === "update" || entry.action === "replace") && h("span", { className: "tfdv-stat" },
         `${entry.changed} change${entry.changed === 1 ? "" : "s"}`)
     ),
@@ -107,7 +120,7 @@ export function ViewerContent({ data, interactive = false }) {
   const destructive = data.resources.filter(isDestructive);
   const toggle = (kind) => setSelected((current) =>
     current.includes(kind) ? current.filter((item) => item !== kind) : [...current, kind]);
-  const openFor = (entry) => expansion.open ?? entry.action !== "read";
+  const openFor = () => expansion.open ?? false;
   const cardKey = (entry) => `${entry.id}-${expansion.epoch}`;
   const meta = [
     data.meta.terraformVersion && `Terraform ${data.meta.terraformVersion}`,
@@ -137,7 +150,7 @@ export function ViewerContent({ data, interactive = false }) {
     destructive.length > 0 && h("div", { className: "tfdv-alert", role: "note" },
       h("strong", null, `${destructive.length} resource${destructive.length === 1 ? "" : "s"} will be destroyed or replaced`),
       h("ul", null, destructive.map((entry) => h("li", { key: entry.id },
-        h("a", { href: `#tfdv-${entry.id}` }, h("code", null, `${entry.marker} ${entry.address}`)),
+        h("a", { href: `#tfdv-${entry.id}`, onClick: () => { document.getElementById(`tfdv-${entry.id}`).open = true; } }, h("code", null, `${entry.marker} ${entry.address}`)),
         ` ${entry.sentence}`)))),
     interactive && h("div", { className: "tfdv-toolbar" },
       h("input", {
@@ -165,7 +178,7 @@ export function ViewerContent({ data, interactive = false }) {
       h("summary", null, `Objects changed outside of Terraform (${data.drift.length})`),
       h("p", { className: "tfdv-section-note" },
         "Terraform detected these changes while refreshing state. They are not actions of this plan, but they may explain the planned changes."),
-      data.drift.map((entry) => h(ResourceCard, { key: entry.id, entry, showUnchanged, open: true, drift: true })))
+      data.drift.map((entry) => h(ResourceCard, { key: cardKey(entry), entry, showUnchanged, open: openFor(entry), drift: true })))
   );
 }
 
