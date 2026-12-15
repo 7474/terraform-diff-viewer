@@ -11,12 +11,43 @@ npm ci
 npm run build
 terraform plan -out=tfplan
 terraform show -json tfplan | node src/cli.js --format interactive -o plan.html
+terraform show -json tfplan | node src/cli.js --format markdown -o plan.md
 terraform show -json tfplan | node src/cli.js --format static -o plan-fragment.html
 ```
 
-`interactive`（既定）は検索・操作別フィルタを備えた、外部ファイル不要のHTMLを生成します。`static` はMarkdownに貼り付けられるHTML断片を生成します（表示や折りたたみの可否はMarkdownレンダラに依存します）。標準入力の代わりにJSONファイルを末尾に指定できます。`-o` を省略すると標準出力に書き出します。
+| 形式 | 用途 |
+|---|---|
+| `interactive`（既定） | 外部ファイル不要の単一HTML。アドレス検索、操作別フィルタ、全属性の表示切り替え、一括展開/折りたたみ |
+| `markdown` | Pull RequestのコメントなどGitHub Flavored Markdown向け。リソースごとの `<details>` と `diff` コードブロック |
+| `static` | 他のHTMLに埋め込むためのHTML断片（`<style>` を含み、スクリプトは含まない） |
+
+標準入力の代わりにJSONファイルを末尾に指定できます。`-o` を省略すると標準出力に書き出します。
 
 apply後の内容を確認する場合も、保存済みのプランファイルから `terraform show -json tfplan` を使用してください。プランは適用前の予定であり、実際の適用結果そのものではありません。
+
+## 表示内容
+
+差分は `terraform plan` のテキスト出力と同じ記法で、属性単位に表示します。
+
+- 記号と色
+  - `+` 作成（緑）、`-` 削除（赤）、`~` 変更（黄）、`-/+` `+/-` 置換、`<=` 読み取り、`.` 管理対象からの除外（forget）
+  - 文字列の変更は、変わった部分だけを強調（例: `"t3.medium" -> "t3.large"` の `medium` と `large`）
+- 省略
+  - 変更のない属性・ブロックは `# (N unchanged attributes hidden)` に畳み、`id`・`name`・`tags` は文脈として常に表示
+  - 削除されるリソースは `arn`・`id`・`name` だけを表示
+  - 省略された属性は、`interactive` の「Show all attributes」で表示
+- 値の種類ごとの表示
+  - ネストしたブロック（`root_block_device` など）は `name { ... }` 形式
+  - JSON文字列（IAMポリシー、ECSのコンテナ定義など）は `jsonencode(...)` として構造を比較
+  - 複数行の文字列（スクリプトなど）は `<<-EOT` の行単位で比較し、変更箇所の前後2行を表示
+  - セット・リストは要素の対応を取り、似た要素はその場の変更、それ以外は削除と追加として表示
+- 理由と注記
+  - `replace_paths` に含まれる属性に `# forces replacement` を表示
+  - `action_reason`（tainted、countの範囲外、for_eachのキーなし、モジュールの削除など）を文章で表示
+  - `moved` ブロックによるアドレス変更、`import` ブロックによるインポート
+- 全体
+  - `Plan: N to import, N to add, N to change, N to destroy.` の要約と、削除・置換されるリソースの一覧
+  - 出力値の変更（`output_changes`）と、Terraform外で行われた変更（`resource_drift`）
 
 ## React
 
@@ -28,27 +59,55 @@ import { TerraformDiffViewer } from "terraform-diff-viewer";
 const view = React.createElement(TerraformDiffViewer, { plan });
 ```
 
-`interactive={false}` で検索・フィルタを省略できます。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)` も利用できます。後者はビルド済みのブラウザ用バンドルを必要とします。
+`interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)` も利用できます。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
 
 ## 差分の例とデモ
 
-たとえば、EC2インスタンスのサイズ変更は次のように表示されます。
+たとえば、EC2インスタンスの変更は `markdown` 形式で次のように表示されます。
 
 ```diff
-aws_instance.web
-  instance_type:
--   "t3.micro"
-+   "t3.small"
+    # aws_instance.web will be updated in-place
+! ~ resource "aws_instance" "web" {
+        id            = "i-0a1b2c3d4e5f60718"
+!     ~ instance_type = "t3.medium" -> "t3.large"
+!     ~ tags          = {
++         + Backup = "daily"
+            # (1 unchanged attribute hidden)
+        }
+!     ~ tags_all      = {
++         + Backup = "daily"
+            # (4 unchanged attributes hidden)
+        }
+!     ~ metadata_options {
+!         ~ http_tokens = "optional" -> "required"
+            # (4 unchanged attributes hidden)
+        }
+!     ~ root_block_device {
+!         ~ volume_size = 20 -> 40
+            # (10 unchanged attributes hidden)
+        }
+        # (25 unchanged attributes hidden)
+        # (5 unchanged blocks hidden)
+    }
 ```
 
-このほか、サンプルプランには作成、削除、インポート、リムーブ、読み取りも含まれます。実際に生成した各出力を `demo/` に用意しました。
+サンプルプランは、AWS上の本番Webサービス（hashicorp/aws v6、Terraform 1.17）を想定しています。
+
+- 変更: EC2のインスタンスタイプ・IMDSv2・ボリュームサイズ、RDSのバージョンとパスワード（sensitive）、ECSサービスのタスク数、Lambdaのメモリと環境変数、IAMポリシー（JSON）、セキュリティグループのルール（セット）、CloudFront Functionのコード（複数行）
+- 置換: ECSタスク定義のイメージ更新、`create_before_destroy` のターゲットグループ、taintedなEC2
+- 作成: S3バケットと関連設定、`for_each` で追加するモジュール内のサブネット
+- 削除: 設定から外したロググループ、`count` を減らしたEC2、削除したモジュール内のElastiCache
+- その他: `import`、`moved`、`removed`（forget）、apply時に読み取るデータソース、出力値の変更、Terraform外での変更（drift）
+
+`demo/` に生成済みの各出力があります。
 
 - [GitHub Pagesのデモ一覧](https://7474.github.io/terraform-diff-viewer/)
-- [静的HTML断片](demo/static.html) — Markdownに貼り付ける出力
 - [単一HTML](demo/interactive.html) — 検索・操作フィルタ付き。ダウンロードしてブラウザで開けます
+- [Markdown](demo/plan.md) — Pull Requestのコメント向け出力
+- [静的HTML断片](demo/static.html) — 他のHTMLへの埋め込み向け出力
 - [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
 - [Reactでの利用例](demo/react-example.jsx)
-- [入力サンプルプラン](demo/terraform-plan.json)
+- [入力サンプルプラン](demo/terraform-plan.json) — [demo/sample-plan.js](demo/sample-plan.js) で生成。ビューワが使わない `prior_state` と `configuration` は省略しています
 
 デモを再生成するには、リポジトリのルートで次を実行します。
 
@@ -62,6 +121,6 @@ GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします�
 
 ## 集計と機密情報
 
-作成、変更、削除、インポート、リムーブ（Terraformの `forget`）、置換、読み取りをリソース単位で集計します。置換は作成・削除と置換のそれぞれに、インポートを伴う変更はインポートとその操作のそれぞれに計上されます。変更のないリソースはインポートを除き表示しません。
+作成、変更、削除、置換、インポート、移動（`moved`）、除外（Terraformの `forget`）、読み取りをリソース単位で集計します。置換は作成・削除と置換のそれぞれに、インポートや移動を伴う変更はそれぞれの操作に計上されます。変更のないリソースはインポートと移動を除き表示しません。
 
 Terraformの `before_sensitive` / `after_sensitive` でマークされた値は、生成HTMLや表示に含めず `(sensitive value)` と表示します。`after_unknown` の値は `(known after apply)` と表示します。ただしTerraformが機密とマークしない値はそのまま表示されるため、HTMLを共有する前に必ず内容を確認してください。JSONプランやプランファイル自体にも機密情報が含まれる可能性があります。
