@@ -13,7 +13,7 @@
   "files": ["src", "dist"],
   "scripts": {
     "build": "esbuild src/browser.js --bundle --minify --platform=browser --outfile=dist/viewer.js",
-    "test": "node --test",
+    "test": "npm run build && node --test",
     "prepack": "npm run build"
   },
   "dependencies": {
