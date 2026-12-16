@@ -49,6 +49,9 @@
     "marked": "18.4.2"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
   "publishConfig": {
     "access": "public"
   }
