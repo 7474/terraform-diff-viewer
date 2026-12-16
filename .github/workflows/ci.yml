@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Node.js releases that are still supported.
+        node-version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Check that the committed demo is up to date
+        if: matrix.node-version == 26
+        run: |
+          npm run demo
+          git diff --exit-code -- demo || {
+            echo "::error::demo/ is out of date. Run npm run demo and commit the result."
+            exit 1
+          }
+      - name: Check the package contents
+        if: matrix.node-version == 26
+        run: npm pack --dry-run
