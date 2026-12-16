@@ -1,18 +1,27 @@
 # Example: review Terraform changes with terraform-diff-viewer in GitHub Actions.
 #
-# - Pull request:      plan, show it in the job summary, attach the plan as HTML.
-# - Push to main:      plan under a lock, wait for approval, apply that plan,
-#                      show the apply result in the job summary and as HTML.
+# - Pull request:      plan, show it in the job summary, attach the plan as
+#                      HTML, and post the counts as a commit status.
+# - Push to main:      plan under a lock, check that it is the plan reviewed in
+#                      the merged pull request, wait for approval (if the plan
+#                      of GitHub allows it), apply that plan, and show the
+#                      apply result in the job summary and as HTML.
+# - Manual run:        plan; with the fingerprint of that plan as input, also
+#                      apply it.
 #
 # Copy this file to .github/workflows/terraform.yml and tools/ to
 # .github/terraform-tools/, then adjust TF_DIR and the paths filters, the
-# Terraform version and the cloud credentials steps.
+# default branch, the Terraform version and the cloud credentials steps.
 #
 # Repository settings this example expects:
 # - An environment named "production" (Settings > Environments) with
-#   - required reviewers: the apply job waits for their approval, and
 #   - deployment branches limited to "main": a pull request cannot run a job
-#     in this environment, even if it edits this workflow.
+#     in this environment, even if it edits this workflow, and
+#   - required reviewers, where available: the apply job waits for their
+#     approval. Private repositories on GitHub Free cannot use environments,
+#     and on GitHub Team they cannot use required reviewers. Without them the
+#     merge of the reviewed pull request is the approval, and the fingerprint
+#     check makes sure that the applied plan is the reviewed one.
 # - Two cloud roles, assumed with OIDC (the example uses AWS):
 #   - terraform-plan: read-only (plus the state lock), trusted for pull
 #     requests and main, e.g. sub "repo:OWNER/REPO:pull_request" and
@@ -39,6 +48,12 @@ on:
       - infra/**
       - .github/workflows/terraform.yml
       - .github/terraform-tools/**
+  workflow_dispatch:
+    inputs:
+      fingerprint:
+        description: Fingerprint of the plan to apply. Leave empty to plan only.
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -46,17 +61,16 @@ permissions:
 env:
   TF_DIR: infra
   TF_IN_AUTOMATION: "true"
-  # package.json and package-lock.json that pin terraform-diff-viewer.
+  # package.json, package-lock.json and jq scripts for this workflow.
   TOOLS_DIR: .github/terraform-tools
 
-# The lock. On main, plan -> approval -> apply runs one at a time: a later
-# merge waits until the earlier run has applied (or failed or been rejected).
-# GitHub keeps at most one pending run per group, so when several merges
-# queue up, only the newest one runs; it plans from the newest main and so
-# includes the changes of the skipped ones.
+# The lock. On main, plan -> check -> approval -> apply runs one at a time: a
+# later merge waits until the earlier run has applied (or failed or been
+# rejected). GitHub keeps at most one pending run per group, so when several
+# merges queue up, only the newest one runs; it plans from the newest main.
 # Pull requests have a group each, and a new push cancels the older plan.
 concurrency:
-  group: ${{ github.event_name == 'push' && 'terraform-main' || format('terraform-pr-{0}', github.event.pull_request.number) }}
+  group: ${{ github.event_name == 'pull_request' && format('terraform-pr-{0}', github.event.pull_request.number) || 'terraform-main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -70,6 +84,11 @@ jobs:
         working-directory: ${{ env.TF_DIR }}
     outputs:
       changes: ${{ steps.plan.outputs.changes }}
+      fingerprint: ${{ steps.summary.outputs.fingerprint }}
+      add: ${{ steps.summary.outputs.add }}
+      change: ${{ steps.summary.outputs.change }}
+      destroy: ${{ steps.summary.outputs.destroy }}
+      drift: ${{ steps.summary.outputs.drift }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -99,6 +118,19 @@ jobs:
           echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           terraform show -json tfplan > plan.json
 
+      # The fingerprint is a hash of the planned changes. The run of a push
+      # compares it with the fingerprint of the merged pull request's plan.
+      - id: summary
+        env:
+          TOOLS: ${{ github.workspace }}/${{ env.TOOLS_DIR }}
+        run: |
+          fingerprint=$(jq -S -f "$TOOLS/fingerprint.jq" plan.json | sha256sum | cut -d' ' -f1)
+          echo "$fingerprint" > fingerprint.txt
+          jq -r -f "$TOOLS/changes.jq" plan.json > changes.txt
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          jq -r -f "$TOOLS/counts.jq" plan.json >> "$GITHUB_OUTPUT"
+          echo "Plan fingerprint: \`$fingerprint\`" >> "$GITHUB_STEP_SUMMARY"
+
       # Plan files and the JSON plan can contain secrets in clear text, and
       # anyone who can read the repository can download artifacts: keep them
       # for one day only.
@@ -109,6 +141,46 @@ jobs:
             ${{ env.TF_DIR }}/tfplan
             ${{ env.TF_DIR }}/plan.json
           retention-days: 1
+      # The fingerprint and the list of changed addresses hold no values, so
+      # they are kept long enough for the pull request to be merged.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: fingerprint
+          path: |
+            ${{ env.TF_DIR }}/fingerprint.txt
+            ${{ env.TF_DIR }}/changes.txt
+          retention-days: 90
+
+  # The counts of the plan in the checks of the pull request or commit, e.g.
+  # "Add 0 / Change 3 / Destroy 0 / Drift 3". A workflow job cannot change
+  # its own description, so this is a separate commit status.
+  status:
+    needs: plan
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RESULT: ${{ needs.plan.result }}
+          CHANGES: ${{ needs.plan.outputs.changes }}
+          ADD: ${{ needs.plan.outputs.add }}
+          CHANGE: ${{ needs.plan.outputs.change }}
+          DESTROY: ${{ needs.plan.outputs.destroy }}
+          DRIFT: ${{ needs.plan.outputs.drift }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            state=failure description="Plan failed"
+          elif [ "$CHANGES" = true ] || [ "${DRIFT:-0}" != 0 ]; then
+            state=success description="Add $ADD / Change $CHANGE / Destroy $DESTROY / Drift $DRIFT"
+          else
+            state=success description="No changes"
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state="$state" -f context="terraform plan / $TF_DIR" -f description="$description" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 
   render-plan:
     needs: plan
@@ -147,12 +219,104 @@ jobs:
           path: plan.html
           retention-days: 14
 
-  apply:
+  # Decides whether this plan may be applied:
+  # - push: its fingerprint must match the plan of the merged pull request,
+  #   from the last successful run of this workflow on the pull request's
+  #   last commit. Other merges, changes outside Terraform and data sources
+  #   can make the two plans differ; then nothing is applied.
+  # - manual run: the fingerprint given as input must match. Without one, the
+  #   run only plans (for example, to check drift).
+  review:
     needs: plan
-    if: github.event_name == 'push' && needs.plan.outputs.changes == 'true'
+    if: github.event_name != 'pull_request' && needs.plan.outputs.changes == 'true'
     runs-on: ubuntu-latest
-    # Required reviewers of this environment approve the apply. Only jobs in
-    # this environment get the OIDC subject that the apply role trusts.
+    permissions:
+      actions: read # the artifacts of the pull request's run
+      pull-requests: read # the pull request merged as this commit
+    outputs:
+      approved: ${{ steps.compare.outputs.approved }}
+    steps:
+      - id: reviewed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          # .github/workflows/terraform.yml, from OWNER/REPO/.github/...@refs/heads/main
+          workflow="${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY/"}"
+          workflow="${workflow%@*}"
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq "[.[] | select(.merge_commit_sha == \"$SHA\")][0] // empty")
+          if [ -z "$pr" ]; then
+            echo "::error::No pull request was merged as $SHA, so there is no reviewed plan."
+            exit 1
+          fi
+          number=$(jq -r .number <<<"$pr")
+          head=$(jq -r .head.sha <<<"$pr")
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?event=pull_request&head_sha=$head&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | select(.path == \"$workflow\")][0].id // empty")
+          if [ -z "$run" ]; then
+            echo "::error::No successful plan of #$number at $head."
+            exit 1
+          fi
+          { echo "number=$number"; echo "run-id=$run"; } >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'push'
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: fingerprint
+          path: reviewed
+          run-id: ${{ steps.reviewed.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: fingerprint
+          path: planned
+      - id: compare
+        env:
+          PLANNED: ${{ needs.plan.outputs.fingerprint }}
+          INPUT: ${{ inputs.fingerprint }}
+          NUMBER: ${{ steps.reviewed.outputs.number }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            expected=$(cat reviewed/fingerprint.txt) source="the plan of #$NUMBER"
+          elif [ -n "$INPUT" ]; then
+            expected="$INPUT" source="the input"
+          else
+            echo "approved=false" >> "$GITHUB_OUTPUT"
+            echo "Planned only. To apply this plan, run again with the fingerprint \`$PLANNED\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$expected" = "$PLANNED" ]; then
+            echo "approved=true" >> "$GITHUB_OUTPUT"
+            echo "The plan matches $source (\`$PLANNED\`)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "approved=false" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Not applied: the plan differs from $source"
+            echo
+            echo "- Expected: \`$expected\`"
+            echo "- Planned: \`$PLANNED\`"
+            echo
+            echo "Review the plan of this run. To apply it, run this workflow manually with the fingerprint \`$PLANNED\`."
+            if [ -f reviewed/changes.txt ]; then
+              echo
+              echo "Changed resources and outputs (the values may differ even where this list does not):"
+              echo
+              echo '```diff'
+              diff -u --label reviewed --label planned reviewed/changes.txt planned/changes.txt || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::The plan differs from $source. Nothing is applied."
+          exit 1
+
+  apply:
+    needs: [plan, review]
+    if: needs.review.outputs.approved == 'true'
+    runs-on: ubuntu-latest
+    # Only jobs in this environment get the OIDC subject that the apply role
+    # trusts. Its required reviewers, where available, approve the apply.
     environment: production
     permissions:
       contents: read

@@ -1,0 +1,28 @@
+# A check that runs on every pull request, to make it a required status check.
+#
+# The Terraform workflow only runs for changes under its paths filters, so it
+# cannot be required: other pull requests would wait for it forever. But
+# "Require branches to be up to date before merging" works only with at least
+# one required check. Require this one, and pull requests are planned on top
+# of the latest default branch before they are merged.
+
+name: Terraform format
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive

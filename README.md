@@ -73,16 +73,19 @@ npx terraform-diff-viewer --plan plan.json -o apply.html apply.jsonl
 
 ## GitHub Actionsでの利用例
 
-[examples/github-actions/terraform.yml](examples/github-actions/terraform.yml) は、Pull Requestでplanし、mainへのマージ後に承認を経てapplyするワークフローの例です。plan・apply結果をジョブサマリにMarkdownで埋め込み、単一HTMLをアーティファクトとして添付します。
+[examples/github-actions/terraform.yml](examples/github-actions/terraform.yml) は、Pull Requestでplanし、mainへのマージ後にapplyするワークフローの例です。plan・apply結果をジョブサマリにMarkdownで埋め込み、単一HTMLをアーティファクトとして添付します。applyするのは、マージしたPull Requestでレビューしたplanと同じ変更の場合だけです。
 
 ```mermaid
 flowchart LR
   PR[Pull Request] --> P1[plan<br>読み取りロール]
   P1 --> R1[render-plan<br>認証情報なし]
+  P1 --> ST1[status<br>コミットステータスに件数]
   R1 --> S1[サマリ: plan<br>アーティファクト: plan.html]
   M[mainへのマージ] --> L{{ロック<br>concurrency: terraform-main}}
-  L --> P2[plan<br>読み取りロール] --> A{{承認<br>environment: production}}
+  L --> P2[plan<br>読み取りロール]
   P2 --> R2[render-plan]
+  P2 --> V{{review<br>PRのplanと指紋を照合}}
+  V -->|一致| A{{承認<br>environment: production}}
   A --> AP[保存したplanをapply<br>書き込みロール]
   AP --> R3[render-apply<br>認証情報なし]
   R3 --> S2[サマリ: apply結果<br>アーティファクト: apply.html]
@@ -90,20 +93,28 @@ flowchart LR
 
 - Pull Request
   - `terraform plan` の結果をジョブサマリに表示し、`plan.html` を添付する
+  - planの件数をコミットステータス（`terraform plan / <dir>`）に出す（下記）
   - 同じPRへの新しいpushで古いplanはキャンセルする
 - mainへのマージ
   - ロック: `concurrency` でplanからapplyまでを1本ずつ実行する。後のマージは前の実行の完了（apply・失敗・却下）を待つ
-    - GitHubは同じグループで待機中の実行を1つしか持たない（[Deploying with GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)）。マージが重なると最新のものだけが残るが、最新のmainからplanするため飛ばされた変更も含まれる
-  - 承認: applyジョブは `production` 環境で動き、必須レビュアーの承認を待つ（[Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)）。30日承認されないと失敗する
-  - applyはplanジョブで保存したプランファイルをそのまま適用する。plan後にstateが変わっていればTerraformが拒否する
+    - GitHubは同じグループで待機中の実行を1つしか持たない（[Deploying with GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)）。マージが重なると最新のものだけが残るが、最新のmainからplanする
+  - 照合: マージ元のPRのplanと指紋が一致したときだけapplyに進む（下記）
+  - 承認: applyジョブは `production` 環境で動く。Required reviewersを使える場合は承認を待つ（[Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)）。30日承認されないと失敗する
+  - applyはplanジョブで保存したプランファイルをそのまま適用する。plan後にstateが変わっていればTerraformが拒否する（"Saved plan is stale"）
   - apply結果は失敗しても表示し、`apply.html` を添付する
-  - 変更がなければ（`-detailed-exitcode` が0）applyジョブは動かない
+  - 変更がなければ（`-detailed-exitcode` が0）照合もapplyもしない
+- 手動実行（`workflow_dispatch`）
+  - 指紋を入力しなければplanだけ行う（ドリフトの確認にも使える）
+  - 指紋を入力すると、そのrunのplanの指紋と一致したときだけapplyする
 - 使う前に設定するもの
   - リポジトリ設定の **Environments** に `production` を作る
-    - Required reviewers を設定する（必要なら Prevent self-review も）
     - Deployment branches and tags を Selected branches の `main` に限定する
-  - クラウドのロール2つ（下記）、`TF_DIR` と `paths`、Terraformのバージョン
-  - [examples/github-actions/tools](examples/github-actions/tools) を `.github/terraform-tools/` に置く（ビューワのバージョンを固定する `package.json` と `package-lock.json`）
+    - Required reviewers を設定する（使える場合。必要なら Prevent self-review も）
+  - クラウドのロール2つ（下記）、`TF_DIR` と `paths`、デフォルトブランチ名、Terraformのバージョン
+  - [examples/github-actions/tools](examples/github-actions/tools) を `.github/terraform-tools/` に置く
+    - ビューワのバージョンを固定する `package.json` と `package-lock.json`
+    - 指紋・変更一覧・件数を作るjqのスクリプト（`fingerprint.jq`、`changes.jq`、`counts.jq`）
+  - ブランチ保護で "Require branches to be up to date before merging" を使う場合は、[examples/github-actions/terraform-fmt.yml](examples/github-actions/terraform-fmt.yml) も置いて必須チェックにする（下記）
 
 - 注意
   - HTMLは `actions/upload-artifact` の `archive: false` でzipにせずそのまま添付する（v7以降。アーティファクト名はファイル名になり、1ファイルのみ）
@@ -111,6 +122,66 @@ flowchart LR
   - ジョブサマリは1ステップあたり1MiBまで（[Workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)）。超えるとサマリは表示されないが、HTMLのアーティファクトは残る
   - フォークからのPull RequestにはOIDCトークンやシークレットが渡らないため、planは失敗する
   - `hashicorp/setup-terraform` は `terraform_wrapper: false` にして、Terraformの出力をそのままファイルに書く
+
+### プライベートリポジトリとRequired reviewers
+
+プライベートリポジトリでは、GitHubのプランによってEnvironmentsの機能が制限されます（[Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)）。
+
+| プラン（プライベートリポジトリ） | Environment | Deployment branches | Required reviewers |
+|---|---|---|---|
+| Free | 作れない | － | － |
+| Team | 作れる | 使える | 使えない |
+| Enterprise | 作れる | 使える | 使える |
+
+- Required reviewersがないと、applyジョブは承認を待たずに進む。マージがapplyの承認になる
+- この場合も、下記の指紋の照合で「レビューしたplanと同じ変更」だけをapplyする
+- Deployment branchesを `main` に限る設定はTeamでも使え、PRからapplyロールを使われるのを防ぐにはこれで足りる
+
+### レビューしたplanとapplyするplanの照合
+
+PRでレビューしたplanと、マージ後にmainでplanし直した結果は、次のことがあると食い違います。
+
+- PRのplanの後に、ほかのPRがマージされた
+- 実際のリソースが変わった（コンソールでの操作など）
+- data sourceの結果が変わった
+
+そこで、planの変更内容をハッシュにした「指紋」で、両者が同じ変更かを確かめます。
+
+- 指紋の対象（[fingerprint.jq](examples/github-actions/tools/fingerprint.jq)）
+  - 変更・移動・インポートのあるリソースの、変更前後の値を含む `change`
+  - outputの変更
+  - これらをアドレス順に並べ、`jq -S` で正規化して `sha256sum` する
+- `plan` ジョブは指紋と「操作 アドレス」の一覧（[changes.jq](examples/github-actions/tools/changes.jq)）を `fingerprint` アーティファクトとして90日保存する。値は含まない
+- `review` ジョブ（mainへのpushのみ。権限は `actions: read` と `pull-requests: read`）
+  - `GET /repos/{owner}/{repo}/commits/{sha}/pulls` でマージ元のPRを特定する
+  - そのPRの最終コミットで最後に成功したこのワークフローの実行を探し、`actions/download-artifact` の `run-id` で指紋を取得する
+  - mainのplanの指紋と比べ、一致しなければ失敗してapplyしない。サマリに新しい指紋と変更一覧の差分を出す
+- 食い違ったときは、mainのplanを確認したうえで、その指紋を入力して手動実行するとapplyできる
+- mainのplanからapplyまでのずれは、保存したプランファイルを使うためTerraform自身が防ぐ
+
+### PRのチェック一覧にplanの件数を出す
+
+ジョブの説明（"Successful in 34s"）は変えられないため、`status` ジョブ（権限は `statuses: write` のみ）がコミットステータスを付けます。
+
+- 名前は `terraform plan / <dir>`、説明は `Add 0 / Change 3 / Destroy 0 / Drift 3` のように出す。何もなければ `No changes`
+- 数え方（[counts.jq](examples/github-actions/tools/counts.jq)）
+  - Terraformの "Plan: ..." に合わせ、置換は追加と削除の両方に数える
+  - ドリフトは、Terraformが表示するもの（設定が参照する属性に関わるもの。`relevant_attributes` で判定）だけを数える
+
+### 必須チェックと "Require branches to be up to date"
+
+- 例のワークフローは `paths` で絞っているため、planを必須のステータスチェックにすると、関係のないPRがマージできなくなる
+- 一方、"Require branches to be up to date before merging" は必須のチェックが1つ以上ないと効かない
+- どのPRでも動く `terraform fmt -check -recursive` だけのワークフロー（[terraform-fmt.yml](examples/github-actions/terraform-fmt.yml)）を必須にすると、PRは最新のmainの上でplanされてからマージされる。ほかのPRのマージによる指紋の食い違いを減らせる
+
+### ルートモジュールが複数ある場合
+
+- 例を再利用ワークフロー（`workflow_call`）にし、ディレクトリごとの呼び出し側ワークフローから呼ぶ（`paths` と `concurrency` のグループはディレクトリごとに分ける）
+- アーティファクト名とファイル名にディレクトリを含める
+  - `archive: false` ではファイル名がアーティファクト名になるので、`plan-<dir>.html` のようにする
+  - `plan`、`fingerprint`、`apply-log` も `plan-<dir>` のように分ける
+- 再利用ワークフローの中の `GITHUB_WORKFLOW_REF` は呼び出し側のワークフローを指す。`review` ジョブでPRの実行を探すときにそのまま使える
+- 呼び出し側のジョブの `permissions` に、呼ばれる側が使う権限（`id-token: write`、`actions: read`、`pull-requests: read`、`statuses: write`）をすべて書く
 
 ### ビューワを認証情報から切り離す
 
@@ -139,7 +210,9 @@ Pull Requestのジョブが書き込み権限のあるロールを引き受け�
   - そのため信頼ポリシーだけでは、PRがワークフローを書き換えて `environment: production` を指定するのを防げない
   - 環境の Deployment branches を `main` に限ると、PR（`GITHUB_REF` が `refs/pull/N/merge`）は環境のジョブを実行できない
 - `id-token: write` は認証するジョブにだけ付け、ワークフロー全体は `contents: read` にする
-- planロールにもstateのロック（S3のロックファイルやDynamoDBのテーブル）への書き込みが要る。PRのplanを `-lock=false` で実行してロック権限も外す方法もあるが、apply中のstateを読む可能性がある
+- planロールにもstateのロックへの書き込みが要る
+  - S3のネイティブロック（`use_lockfile`）では、`<key>.tflock` に対する `s3:PutObject` と `s3:DeleteObject`。読み取り権限（例: `ReadOnlyAccess`）にこの2つを足す
+  - PRのplanを `-lock=false` で実行してロック権限も外す方法もあるが、apply中のstateを読む可能性がある
 - 2026年7月15日以降に作られたリポジトリは、`sub` が `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` の形になる（変更できないIDを含む形式）。信頼ポリシーはGitHubのドキュメントで確認した形式に合わせる
 
 AWSの信頼ポリシーの例（`terraform-apply`）:
