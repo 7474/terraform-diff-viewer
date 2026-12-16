@@ -3,35 +3,54 @@
 // Used by the HTML-table Markdown format.
 import {
   highlighted, identifying, identifyingDeleted, isIdentifier, isNullLeaf, literal,
-} from "./lines.js";
+} from "./lines.ts";
+import type { Action, DiffNode, LineOptions, Segment } from "./types.ts";
 
-const sides = { before: "b", after: "f" };
+export interface Row {
+  path: string;
+  action: Action;
+  replace: boolean;
+  before?: Segment[];
+  after?: Segment[];
+  // Changed lines of a multi-line string.
+  lines?: { action: Action; text: string }[];
+}
 
-function childPath(path, key) {
+export interface Rows {
+  rows: Row[];
+  // Unchanged values left out.
+  hidden: number;
+}
+
+type Side = "before" | "after";
+
+const sides: Record<Side, "b" | "f"> = { before: "b", after: "f" };
+
+function childPath(path: string, key: string | number | null): string {
   if (typeof key === "number") return `${path}[${key}]`;
-  if (!isIdentifier(key)) return `${path}[${JSON.stringify(key)}]`;
+  if (key === null || !isIdentifier(key)) return `${path}[${JSON.stringify(key)}]`;
   return path ? `${path}.${key}` : key;
 }
 
 // Indexes list elements by their position before (removed) or after (others) the change.
-function indexed(children) {
+function indexed(children: DiffNode[]): [number, DiffNode][] {
   let before = 0;
   let after = 0;
   return children.map((child) => {
     const index = child.a === "delete" ? before : after;
     if (child.a !== "create") before++;
     if (child.a !== "delete") after++;
-    return [index, child];
+    return [index, child] as [number, DiffNode];
   });
 }
 
 // One-line text of one side of a value, e.g. { Name = "web", Env = "prod" }.
-export function compact(node, side, inJson = false) {
+export function compact(node: DiffNode, side: Side, inJson = false): string {
   const leaf = node[sides[side]];
   if (leaf) return literal(leaf)[1];
   if (node.c === "text") {
-    const lines = node.ch.filter((line) => line.a !== (side === "before" ? "create" : "delete"));
-    return JSON.stringify(lines.map((line) => literal(line.f ?? line.b)[1]).join("\n"));
+    const lines = node.ch!.filter((line) => line.a !== (side === "before" ? "create" : "delete"));
+    return JSON.stringify(lines.map((line) => literal((line.f ?? line.b)!)[1]).join("\n"));
   }
   if (!node.ch) return "null";
   const present = node.ch.filter((child) => child.a !== (side === "before" ? "create" : "delete") && !isNullLeaf(child));
@@ -41,22 +60,24 @@ export function compact(node, side, inJson = false) {
   return node.j && !inJson ? `jsonencode(${text})` : text;
 }
 
-function valueOf(node, side, inJson) {
+function valueOf(node: DiffNode, side: Side, inJson: boolean): Segment[] {
   const leaf = node[sides[side]];
   return leaf ? [literal(leaf)] : [["str", compact(node, side, inJson)]];
 }
 
-function row(path, node, replace = false, inJson = false) {
-  const result = { path, action: node.a, replace: replace || node.r === true };
+function row(path: string, node: DiffNode, replace = false, inJson = false): Row {
+  const result: Row = { path, action: node.a, replace: replace || node.r === true };
   if (node.c === "text" && node.a === "update") {
-    result.lines = node.ch.filter((line) => line.a !== "noop")
-      .map((line) => ({ action: line.a, text: literal(line.f ?? line.b)[1] }));
+    result.lines = node.ch!.filter((line) => line.a !== "noop")
+      .map((line) => ({ action: line.a, text: literal((line.f ?? line.b)!)[1] }));
     return result;
   }
   if (node.a === "update" && !node.ch && node.c !== "text") {
-    [result.before, result.after] = highlighted(node.b, node.f);
-    if (node.b.t === "unk" || node.b.t === "sens") result.before = [literal(node.b)];
-    if (node.f.t === "unk" || node.f.t === "sens") result.after = [literal(node.f)];
+    const before = node.b!;
+    const after = node.f!;
+    [result.before, result.after] = highlighted(before, after);
+    if (before.t === "unk" || before.t === "sens") result.before = [literal(before)];
+    if (after.t === "unk" || after.t === "sens") result.after = [literal(after)];
     return result;
   }
   if (node.a !== "create") result.before = valueOf(node, "before", inJson);
@@ -64,9 +85,17 @@ function row(path, node, replace = false, inJson = false) {
   return result;
 }
 
-function walk(node, path, out, options) {
-  const children = node.c === "array" ? indexed(node.ch) :
-    [...node.ch].sort((x, y) => String(x.k).localeCompare(String(y.k))).map((child) => [child.k, child]);
+interface WalkOptions {
+  showUnchanged: boolean;
+  // Unchanged attributes shown at the top level for context.
+  context: Set<string | null>;
+  top: boolean;
+  replace?: boolean;
+}
+
+function walk(node: DiffNode, path: string, out: Rows, options: WalkOptions): Rows {
+  const children: [string | number | null, DiffNode][] = node.c === "array" ? indexed(node.ch!) :
+    [...node.ch!].sort((x, y) => String(x.k).localeCompare(String(y.k))).map((child) => [child.k, child]);
   for (const [key, child] of children) {
     const childKey = childPath(path, key);
     if (child.a === "noop") {
@@ -86,8 +115,9 @@ function walk(node, path, out, options) {
   return out;
 }
 
-export function changeRows(diff, { showUnchanged = false, compactDelete = true } = {}) {
-  const out = { rows: [], hidden: 0 };
+export function changeRows(diff: DiffNode | null | undefined,
+  { showUnchanged = false, compactDelete = true }: LineOptions & { compactDelete?: boolean } = {}): Rows {
+  const out: Rows = { rows: [], hidden: 0 };
   if (!diff) return out;
   if (diff.c !== "object") {
     out.rows.push(row("value", { ...diff, k: "value" }));
@@ -95,18 +125,18 @@ export function changeRows(diff, { showUnchanged = false, compactDelete = true }
   }
   // A created or destroyed object is listed attribute by attribute.
   const whole = diff.a === "create" || diff.a === "delete";
-  const children = { ...diff, a: whole ? "update" : diff.a };
+  const children: DiffNode = { ...diff, a: whole ? "update" : diff.a };
   const context = diff.a === "delete" && compactDelete && !showUnchanged ? identifyingDeleted : identifying;
   if (diff.a === "delete" && compactDelete && !showUnchanged) {
-    for (const child of [...diff.ch].sort((x, y) => String(x.k).localeCompare(String(y.k)))) {
+    for (const child of [...diff.ch!].sort((x, y) => String(x.k).localeCompare(String(y.k)))) {
       if (isNullLeaf(child)) continue;
-      if (context.has(child.k)) out.rows.push(row(child.k, child));
+      if (context.has(child.k)) out.rows.push(row(String(child.k), child));
       else out.hidden++;
     }
     return out;
   }
   if (whole) {
-    for (const child of [...diff.ch].sort((x, y) => String(x.k).localeCompare(String(y.k)))) {
+    for (const child of [...diff.ch!].sort((x, y) => String(x.k).localeCompare(String(y.k)))) {
       if (!isNullLeaf(child)) out.rows.push(row(childPath("", child.k), child));
     }
     return out;

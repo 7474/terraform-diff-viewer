@@ -4,40 +4,52 @@
 //   (green), "-" (red) and "!" (orange), or
 // - an HTML table of changed values (style "html"), using only elements
 //   that GitHub keeps when it sanitizes Markdown.
-import { prepare } from "./plan.js";
-import { lineText, outputLines, resourceLines } from "./lines.js";
-import { changeRows } from "./rows.js";
+import { prepare } from "./plan.ts";
+import { lineText, outputLines, resourceLines } from "./lines.ts";
+import { changeRows } from "./rows.ts";
 import {
   applyHeadline, attentionOf, hasChanges, isDestructive, labels, noAttributesNote, noPlanNote, outputValueText,
   planSummary, statusLabels, textNote,
-} from "./index.js";
+} from "./index.ts";
+import type { Rows } from "./rows.ts";
+import type {
+  Action, Diagnostic, DiffNode, Line, LineOptions, Operation, OutputEntry, Plan, PrepareOptions, PreparedData,
+  ResourceEntry, ResultStatus, Segment,
+} from "./types.ts";
+
+export interface MarkdownOptions extends LineOptions, PrepareOptions {
+  // "diff": ```diff blocks; "html": HTML tables of changed values.
+  style?: "diff" | "html";
+}
 
 // Only text content is escaped: the output never puts values into attributes.
-const escapeHtml = (text) => text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[char]);
-const diffMarks = { "+": "+", "-": "-", "~": "!", "-/+": "!", "+/-": "!" };
+const escapeHtml = (text: string) => text.replace(/[&<>]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" } as Record<string, string>)[char]!);
+const diffMarks: Record<string, string> = { "+": "+", "-": "-", "~": "!", "-/+": "!", "+/-": "!" };
 
-function diffBlock(lines) {
+function diffBlock(lines: Line[]): string {
   const body = lines.map((line) => `${diffMarks[line.m] ?? " "}${lineText(line)}`.trimEnd()).join("\n");
   let fence = "```";
   while (body.includes(fence)) fence += "`";
   return `${fence}diff\n${body}\n${fence}`;
 }
 
-function details(summary, body, open = false) {
+function details(summary: string, body: string, open = false): string {
   return `<details${open ? " open" : ""}><summary>${summary}</summary>\n\n${body}\n\n</details>`;
 }
 
-const icons = { create: "🟢", delete: "🔴", update: "🟡", noop: "⚪" };
-const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+const icons: Record<Action, string> = { create: "🟢", delete: "🔴", update: "🟡", noop: "⚪" };
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-function value(segments) {
+function value(segments: Segment[] | undefined): string {
   if (!segments) return "";
-  if (segments.length === 1 && ["unk", "sens"].includes(segments[0][0])) return `<i>${escapeHtml(segments[0][1])}</i>`;
+  const [first] = segments;
+  if (segments.length === 1 && first && ["unk", "sens"].includes(first[0])) return `<i>${escapeHtml(first[1])}</i>`;
   const text = segments.map(([cls, part]) => (cls.endsWith("-hl") ? `<b>${escapeHtml(part)}</b>` : escapeHtml(part))).join("");
   return `<code>${text}</code>`;
 }
 
-function changeTable({ rows, hidden }, { single = null, hiddenLabel = "unchanged" } = {}) {
+function changeTable({ rows, hidden }: Rows,
+  { single = null, hiddenLabel = "unchanged" }: { single?: "before" | "after" | null; hiddenLabel?: string } = {}): string {
   const head = single ? `<th></th><th>Attribute</th><th>${single === "before" ? "Value" : "Value"}</th>` :
     "<th></th><th>Attribute</th><th>Before</th><th>After</th>";
   const body = rows.map((row) => {
@@ -60,7 +72,7 @@ function changeTable({ rows, hidden }, { single = null, hiddenLabel = "unchanged
   return [table, note].filter(Boolean).join("\n\n") || "<sub>No attributes.</sub>";
 }
 
-function resourceTable(entry, options) {
+function resourceTable(entry: ResourceEntry, options: LineOptions): string {
   const notes = entry.notes.map((note) => `<p>ℹ️ ${escapeHtml(note)}</p>`).join("\n");
   const rows = changeRows(entry.diff, options);
   const destroyed = entry.diff?.a === "delete";
@@ -72,24 +84,24 @@ function resourceTable(entry, options) {
   return [notes, table].filter(Boolean).join("\n\n");
 }
 
-function summaryOf(entry) {
-  const subject = entry.action === "move" ? entry.previousAddress : entry.address;
+function summaryOf(entry: ResourceEntry): string {
+  const subject = entry.action === "move" ? entry.previousAddress ?? entry.address : entry.address;
   const changed = entry.changed > 0 && (entry.action === "update" || entry.action === "replace") ?
     ` <sub>(${plural(entry.changed, "change")})</sub>` : "";
   return `<code>${escapeHtml(entry.marker.trim() || "·")}</code> <code>${escapeHtml(subject)}</code> ${escapeHtml(entry.sentence)}${changed}`;
 }
 
 
-function textBlock(text, language = "text") {
+function textBlock(text: string, language = "text"): string {
   let fence = "```";
   while (text.includes(fence)) fence += "`";
   return `${fence}${language}\n${text}\n${fence}`;
 }
 
-const statusEmoji = { complete: "✅", errored: "❌", started: "⏳", pending: "⏸️", unknown: "❔" };
-const headlineCallout = { succeeded: "TIP", failed: "CAUTION", incomplete: "WARNING" };
+const statusEmoji: Record<ResultStatus, string> = { complete: "✅", errored: "❌", started: "⏳", pending: "⏸️", unknown: "❔" };
+const headlineCallout: Record<string, string> = { succeeded: "TIP", failed: "CAUTION", incomplete: "WARNING" };
 
-function diagnosticMarkdown(diagnostic) {
+function diagnosticMarkdown(diagnostic: Diagnostic): string {
   const where = [diagnostic.address && `with ${diagnostic.address}`, diagnostic.location && `on ${diagnostic.location}`,
     diagnostic.context && `in ${diagnostic.context}`].filter(Boolean).join(", ");
   const body = [where, diagnostic.code, diagnostic.detail].filter(Boolean).join("\n\n");
@@ -97,16 +109,20 @@ function diagnosticMarkdown(diagnostic) {
   return body ? `${title}\n\n${textBlock(body)}` : title;
 }
 
-function renderApplyMarkdown(data, { showUnchanged, html }) {
+// The outputs of a plan as one object, for the table of changed values.
+const outputsNode = (outputs: OutputEntry[]): DiffNode =>
+  ({ k: null, a: "update", c: "object", ch: outputs.map((output) => ({ ...output.diff, k: output.name })) });
+
+function renderApplyMarkdown(data: PreparedData, { showUnchanged, html }: { showUnchanged: boolean; html: boolean }): string {
   const options = { showUnchanged };
-  const apply = data.apply;
+  const apply = data.apply!;
   const parts = ["## Terraform apply"];
   const attention = attentionOf(data);
   parts.push([
     `> [!${headlineCallout[apply.status]}]`,
     `> **${applyHeadline(apply)}**`,
     ...(attention.length ? [">", ...attention.map((entry) =>
-      `> - ${statusEmoji[entry.result.status]} \`${entry.address}\` ${entry.result.text}`)] : []),
+      `> - ${statusEmoji[entry.result!.status]} \`${entry.address}\` ${entry.result!.text}`)] : []),
   ].join("\n"));
   const notes = [
     data.meta.fromText && textNote,
@@ -115,7 +131,7 @@ function renderApplyMarkdown(data, { showUnchanged, html }) {
   ].filter(Boolean);
   if (notes.length) parts.push(`> [!NOTE]\n${notes.map((note) => `> ${note}`).join("\n>\n")}`);
   if (apply.planSource !== "progress" && hasChanges(data)) parts.push(planSummary(data.counts));
-  const statuses = Object.entries(statusLabels).filter(([status]) => apply.statuses[status] > 0);
+  const statuses = (Object.entries(statusLabels) as [ResultStatus, string][]).filter(([status]) => apply.statuses[status] > 0);
   if (statuses.length) {
     parts.push(`| ${statuses.map(([status, label]) => `${statusEmoji[status]} ${label}`).join(" | ")} |\n|${statuses.map(() => ":-:").join("|")}|\n| ${statuses.map(([status]) => apply.statuses[status]).join(" | ")} |`);
   }
@@ -124,13 +140,13 @@ function renderApplyMarkdown(data, { showUnchanged, html }) {
   if (data.resources.length) {
     parts.push("### Resources");
     // Without attributes, errors or output, a resource is one line of a list.
-    let list = [];
+    let list: string[] = [];
     const flush = () => {
       if (list.length) parts.push(list.join("\n"));
       list = [];
     };
     for (const entry of data.resources) {
-      const result = entry.result;
+      const result = entry.result!;
       const summary = `${statusEmoji[result.status]} <code>${escapeHtml(entry.marker.trim() || "·")}</code> <code>${escapeHtml(entry.address)}</code> ${escapeHtml(result.text)}` +
         (result.id ? ` <sub>id=${escapeHtml(result.id)}</sub>` : "");
       if (entry.diff === null && !result.diagnostics.length && !result.provisioners.some((provisioner) => provisioner.output.length)) {
@@ -155,7 +171,7 @@ function renderApplyMarkdown(data, { showUnchanged, html }) {
   } else if (data.outputs.length) {
     parts.push("### Planned changes to outputs");
     parts.push(html ?
-      changeTable(changeRows({ a: "update", c: "object", ch: data.outputs.map((output) => ({ ...output.diff, k: output.name })) }, options)) :
+      changeTable(changeRows(outputsNode(data.outputs), options)) :
       diffBlock(outputLines(data.outputs, options)));
   }
   return `${parts.join("\n\n")}\n`;
@@ -163,7 +179,7 @@ function renderApplyMarkdown(data, { showUnchanged, html }) {
 
 
 // `input` is a plan or an apply log; `options.plan` is the plan of an apply log.
-export function renderMarkdown(input, { showUnchanged = false, style = "diff", plan } = {}) {
+export function renderMarkdown(input: string | Plan, { showUnchanged = false, style = "diff", plan }: MarkdownOptions = {}): string {
   const data = prepare(input, { plan });
   const html = style === "html";
   const options = { showUnchanged };
@@ -176,7 +192,7 @@ export function renderMarkdown(input, { showUnchanged = false, style = "diff", p
     return `${parts.join("\n\n")}\n`;
   }
   parts.push(`**${planSummary(data.counts)}**`);
-  const counts = Object.entries(labels).filter(([kind]) => data.counts[kind] > 0);
+  const counts = (Object.entries(labels) as [Operation, string][]).filter(([kind]) => data.counts[kind] > 0);
   parts.push(`| ${counts.map(([, label]) => label).join(" | ")} |\n|${counts.map(() => ":-:").join("|")}|\n| ${counts.map(([kind]) => data.counts[kind]).join(" | ")} |`);
 
   const destructive = data.resources.filter(isDestructive);
@@ -189,7 +205,7 @@ export function renderMarkdown(input, { showUnchanged = false, style = "diff", p
     ].join("\n"));
   }
 
-  const body = (entry) => (html ? resourceTable(entry, options) : diffBlock(resourceLines(entry, options)));
+  const body = (entry: ResourceEntry) => (html ? resourceTable(entry, options) : diffBlock(resourceLines(entry, options)));
   if (data.resources.length) {
     parts.push("### Resource changes");
     for (const entry of data.resources) parts.push(details(summaryOf(entry), body(entry)));
@@ -197,7 +213,7 @@ export function renderMarkdown(input, { showUnchanged = false, style = "diff", p
   if (data.outputs.length) {
     parts.push("### Changes to outputs");
     parts.push(html ?
-      changeTable(changeRows({ a: "update", c: "object", ch: data.outputs.map((output) => ({ ...output.diff, k: output.name })) }, options)) :
+      changeTable(changeRows(outputsNode(data.outputs), options)) :
       diffBlock(outputLines(data.outputs, options)));
   }
   if (data.drift.length) {
@@ -211,6 +227,6 @@ export function renderMarkdown(input, { showUnchanged = false, style = "diff", p
 }
 
 // The same Markdown with HTML tables instead of diff code blocks.
-export function renderMarkdownHtml(plan, options = {}) {
+export function renderMarkdownHtml(plan: string | Plan, options: Omit<MarkdownOptions, "style"> = {}): string {
   return renderMarkdown(plan, { ...options, style: "html" });
 }

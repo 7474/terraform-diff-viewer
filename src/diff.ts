@@ -10,11 +10,13 @@
 //   j   true when the value is a JSON-encoded string (rendered as jsonencode(...))
 //   r   true when a change of this path forces the resource to be replaced
 
-const isComposite = (value) => value !== null && typeof value === "object";
-const isObject = (value) => isComposite(value) && !Array.isArray(value);
-const present = (value) => value !== undefined && value !== null;
+import type { Action, ChangedKey, DiffNode, HiddenCounts, JsonValue, Leaf } from "./types.ts";
 
-function deepEqual(left, right) {
+const isComposite = (value: JsonValue): boolean => value !== null && typeof value === "object";
+const isObject = (value: JsonValue): boolean => isComposite(value) && !Array.isArray(value);
+const present = (value: JsonValue) => value !== undefined && value !== null;
+
+function deepEqual(left: JsonValue, right: JsonValue): boolean {
   if (left === right) return true;
   if (!isComposite(left) || !isComposite(right)) return false;
   if (Array.isArray(left) !== Array.isArray(right)) return false;
@@ -24,7 +26,7 @@ function deepEqual(left, right) {
     leftKeys.every((key) => Object.hasOwn(right, key) && deepEqual(left[key], right[key]));
 }
 
-function leaf(value) {
+function leaf(value: JsonValue): Leaf {
   if (!present(value)) return { t: "null" };
   if (typeof value === "string") return { t: "str", v: value };
   if (typeof value === "number") return { t: "num", v: String(value) };
@@ -32,7 +34,7 @@ function leaf(value) {
   return { t: "str", v: JSON.stringify(value) };
 }
 
-function parseJson(value) {
+function parseJson(value: JsonValue): JsonValue {
   if (typeof value !== "string") return undefined;
   const text = value.trim();
   if (!(text.startsWith("{") || text.startsWith("["))) return undefined;
@@ -44,7 +46,10 @@ function parseJson(value) {
   }
 }
 
-function lcs(left, right, equal) {
+type Run = { same: [number, number]; removed?: undefined; added?: undefined } |
+  { same?: undefined; removed: number[]; added: number[] };
+
+function lcs<T>(left: T[], right: T[], equal: (x: T, y: T) => boolean): Run[] {
   const rows = left.length + 1;
   const cols = right.length + 1;
   const table = Array.from({ length: rows }, () => new Uint32Array(cols));
@@ -55,10 +60,10 @@ function lcs(left, right, equal) {
     }
   }
   // Returns runs: { same: [i, j] } or { removed: [i...], added: [j...] }
-  const ops = [];
+  const ops: Run[] = [];
   let i = 0;
   let j = 0;
-  let pending = null;
+  let pending: { removed: number[]; added: number[] } | null = null;
   const flush = () => { if (pending) ops.push(pending); pending = null; };
   while (i < left.length || j < right.length) {
     if (i < left.length && j < right.length && equal(left[i], right[j])) {
@@ -74,7 +79,7 @@ function lcs(left, right, equal) {
   return ops;
 }
 
-function similarity(left, right) {
+function similarity(left: JsonValue, right: JsonValue): number {
   if (!isObject(left) || !isObject(right)) return 0;
   const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
   if (!keys.size) return 1;
@@ -83,13 +88,14 @@ function similarity(left, right) {
   return same / keys.size;
 }
 
-function textNode(key, before, after, replace) {
+function textNode(key: string | null, before: string | null | undefined, after: string | null | undefined,
+  replace: boolean | undefined): DiffNode {
   // Like Terraform, show CRLF line endings as plain lines.
   // A final newline ends the last line rather than starting an empty one.
-  const lines = (text) => (present(text) ? text.replace(/\r?\n$/, "").split(/\r?\n/) : []);
+  const lines = (text: string | null | undefined): string[] => (text != null ? text.replace(/\r?\n$/, "").split(/\r?\n/) : []);
   const left = lines(before);
   const right = lines(after);
-  const ch = [];
+  const ch: DiffNode[] = [];
   for (const op of lcs(left, right, (x, y) => x === y)) {
     if (op.same) ch.push({ k: null, a: "noop", b: { t: "line", v: left[op.same[0]] }, f: { t: "line", v: right[op.same[1]] } });
     else {
@@ -97,17 +103,29 @@ function textNode(key, before, after, replace) {
       for (const j of op.added) ch.push({ k: null, a: "create", f: { t: "line", v: right[j] } });
     }
   }
-  const action = !present(before) ? "create" : !present(after) ? "delete" : before === after ? "noop" : "update";
+  const action: Action = !present(before) ? "create" : !present(after) ? "delete" : before === after ? "noop" : "update";
   return { k: key, a: action, c: "text", ch, r: replace };
 }
 
-function containerAction(hasBefore, hasAfter, children) {
+function containerAction(hasBefore: boolean, hasAfter: boolean, children: DiffNode[]): Action {
   if (!hasBefore) return "create";
   if (!hasAfter) return "delete";
   return children.some((child) => child.a !== "noop") ? "update" : "noop";
 }
 
-export function diffValue(key, before, after, options = {}, path = []) {
+export interface DiffOptions {
+  beforeSensitive?: JsonValue;
+  afterSensitive?: JsonValue;
+  afterUnknown?: JsonValue;
+  // JSON of the paths (as in replace_paths) whose change forces replacement.
+  replacePaths?: Set<string>;
+  // Inside a JSON-encoded string.
+  json?: boolean;
+  hiddenCounts?: Record<string, HiddenCounts>;
+}
+
+export function diffValue(key: string | null, before: JsonValue, after: JsonValue, options: DiffOptions = {},
+  path: (string | number)[] = []): DiffNode {
   const {
     beforeSensitive, afterSensitive, afterUnknown, replacePaths = new Set(), json = false, hiddenCounts,
   } = options;
@@ -115,8 +133,8 @@ export function diffValue(key, before, after, options = {}, path = []) {
   const hasBefore = present(before);
   const unknown = afterUnknown === true;
   const hasAfter = unknown || present(after);
-  const node = (props) => {
-    const result = { k: key, ...props };
+  const node = (props: Omit<DiffNode, "k">): DiffNode => {
+    const result: DiffNode = { k: key, ...props };
     const extra = hiddenCounts?.[JSON.stringify(path)];
     if (extra && props.ch) result.x = extra;
     if (replace) result.r = true;
@@ -125,7 +143,7 @@ export function diffValue(key, before, after, options = {}, path = []) {
   };
 
   if (beforeSensitive === true || afterSensitive === true) {
-    const action = !hasBefore && !hasAfter ? "noop" : !hasBefore ? "create" : !hasAfter ? "delete" :
+    const action: Action = !hasBefore && !hasAfter ? "noop" : !hasBefore ? "create" : !hasAfter ? "delete" :
       unknown || beforeSensitive !== afterSensitive || !deepEqual(before, after) ? "update" : "noop";
     return node({
       a: action,
@@ -172,19 +190,20 @@ export function diffValue(key, before, after, options = {}, path = []) {
       return { ...diffValue(key, before, undefined, { replacePaths, json }, path), a: "update", f: leaf(after) };
     }
     const sample = isComposite(before) ? before : after;
-    const child = (childKey, b, a, bIndex, aIndex) => diffValue(childKey, b, a, {
-      beforeSensitive: beforeSensitive?.[bIndex],
-      afterSensitive: afterSensitive?.[aIndex],
-      afterUnknown: afterUnknown?.[aIndex],
+    const child = (childKey: string | null, b: JsonValue, a: JsonValue, bIndex: string | number | undefined,
+      aIndex: string | number | undefined) => diffValue(childKey, b, a, {
+      beforeSensitive: beforeSensitive?.[bIndex as string],
+      afterSensitive: afterSensitive?.[aIndex as string],
+      afterUnknown: afterUnknown?.[aIndex as string],
       replacePaths,
       json,
       hiddenCounts,
-    }, [...path, aIndex ?? bIndex]);
+    }, [...path, (aIndex ?? bIndex)!]);
 
     if (Array.isArray(sample)) {
-      const left = hasBefore ? before : [];
-      const right = present(after) ? after : [];
-      const ch = [];
+      const left: JsonValue[] = hasBefore ? before : [];
+      const right: JsonValue[] = present(after) ? after : [];
+      const ch: DiffNode[] = [];
       for (const op of lcs(left, right, deepEqual)) {
         if (op.same) {
           const [i, j] = op.same;
@@ -194,13 +213,13 @@ export function diffValue(key, before, after, options = {}, path = []) {
         // Pair a removed and an added object that look alike, so that the change
         // is shown as an in-place update of the element instead of delete + create.
         const unpaired = [...op.removed];
-        const pairs = new Map();
+        const pairs = new Map<number, number>();
         for (const j of op.added) {
           const index = unpaired.findIndex((i) =>
             (op.removed.length === 1 && op.added.length === 1 && isObject(left[i]) && isObject(right[j])) ||
             similarity(left[i], right[j]) >= 0.5
           );
-          if (index >= 0) pairs.set(j, unpaired.splice(index, 1)[0]);
+          if (index >= 0) pairs.set(j, unpaired.splice(index, 1)[0]!);
         }
         for (const i of unpaired) ch.push(child(null, left[i], undefined, i, undefined));
         for (const j of op.added) {
@@ -220,7 +239,7 @@ export function diffValue(key, before, after, options = {}, path = []) {
     return node({ a: containerAction(hasBefore, hasAfter, ch), c: "object", ch });
   }
 
-  const action = !hasBefore && !hasAfter ? "noop" : !hasBefore ? "create" : !hasAfter ? "delete" :
+  const action: Action = !hasBefore && !hasAfter ? "noop" : !hasBefore ? "create" : !hasAfter ? "delete" :
     before === after ? "noop" : "update";
   return node({
     a: action,
@@ -229,7 +248,7 @@ export function diffValue(key, before, after, options = {}, path = []) {
   });
 }
 
-export function changedLeafCount(node) {
+export function changedLeafCount(node: DiffNode | null | undefined): number {
   if (!node || node.a === "noop") return 0;
   // A value or block that is added or removed as a whole counts as one change.
   if (node.c === "text" || node.a === "create" || node.a === "delete") return 1;
@@ -238,12 +257,12 @@ export function changedLeafCount(node) {
   return 1;
 }
 
-const forcesReplacement = (node) => node.r === true || (node.ch ?? []).some(forcesReplacement);
+const forcesReplacement = (node: DiffNode): boolean => node.r === true || (node.ch ?? []).some(forcesReplacement);
 
 // Top-level attributes that change, for a one-line overview of an update.
-export function changedKeys(node) {
+export function changedKeys(node: DiffNode | null | undefined): ChangedKey[] {
   if (!node || node.a !== "update" || node.c !== "object") return [];
-  return node.ch.filter((child) => child.a !== "noop")
+  return (node.ch ?? []).filter((child) => child.a !== "noop")
     .map((child) => ({ key: String(child.k), replace: forcesReplacement(child) }))
     .sort((x, y) => Number(y.replace) - Number(x.replace) || x.key.localeCompare(y.key));
 }

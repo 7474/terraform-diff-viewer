@@ -17,7 +17,7 @@ terraform show -json tfplan | npx terraform-diff-viewer --format static -o plan-
 terraform plan -no-color | npx terraform-diff-viewer --format markdown -o plan.md
 ```
 
-プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。ソースから利用する場合は `npm ci && npm run build` の後、`npx terraform-diff-viewer` の代わりに `node src/cli.js` を使います。
+プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。ソースから利用する場合は `npm ci && npm run build` の後、`npx terraform-diff-viewer` の代わりに `node dist/cli.js` を使います。
 
 `npx` は実行のたびにその時点の版を取得します。CIなど認証情報のある環境では、lockfileで版を固定してください（[ビューワを認証情報から切り離す](#ビューワを認証情報から切り離す)）。
 
@@ -286,6 +286,8 @@ const result = React.createElement(TerraformDiffViewer, { plan, apply });
 
 `interactive={false}` で検索・フィルタを省略できます。スタイルはコンポーネントが `<style>` として出力し、すべて `.tfdv` 配下に限定しています。ダークモード（`prefers-color-scheme`）にも対応します。Node.jsでは `terraform-diff-viewer/html` の `renderStaticHtml(plan)`、`renderInteractiveHtml(plan)`、`renderMarkdown(plan)`、`renderMarkdownHtml(plan)` も利用できます。apply結果は第1引数にapplyの出力、第2引数に `{ plan }` を渡します。`renderInteractiveHtml` はビルド済みのブラウザ用バンドルを必要とします。
 
+TypeScriptの型定義を同梱しています。`Plan`（`terraform show -json` の入力）、`PreparedData`（表示用に整形したデータ）などの型も `terraform-diff-viewer` からimportできます。
+
 ## 差分の例とデモ
 
 たとえば、EC2インスタンスの変更は `markdown` 形式で次のように表示されます。
@@ -334,9 +336,9 @@ const result = React.createElement(TerraformDiffViewer, { plan, apply });
 - [静的HTML断片](demo/static.html) — 他のHTMLへの埋め込み向け出力
 - [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
 - [Reactでの利用例](demo/react-example.jsx)
-- [入力サンプルプラン](demo/terraform-plan.json) — [demo/sample-plan.js](demo/sample-plan.js) で生成。ビューワが使わない `prior_state` と `configuration` は省略しています
+- [入力サンプルプラン](demo/terraform-plan.json) — [demo/sample-plan.ts](demo/sample-plan.ts) で生成。ビューワが使わない `prior_state` と `configuration` は省略しています
 - [apply結果の単一HTML](demo/apply.html)と[Markdown](demo/apply.md) — サンプルプランの適用中にS3バケット作成が失敗した例
-- [入力サンプルapplyログ](demo/terraform-apply.jsonl) — `terraform apply -json` 形式。[demo/sample-apply.js](demo/sample-apply.js) で生成
+- [入力サンプルapplyログ](demo/terraform-apply.jsonl) — `terraform apply -json` 形式。[demo/sample-apply.ts](demo/sample-apply.ts) で生成
 
 デモを再生成するには、リポジトリのルートで次を実行します。
 
@@ -345,6 +347,14 @@ npm ci
 npm run build
 npm run demo
 ```
+
+## 開発
+
+ソースはTypeScriptで、`npm run build` で `dist/` にJavaScriptと型定義を出力します。テストとデモのスクリプトは、Node.jsの型除去（[Type stripping](https://nodejs.org/api/typescript.html#type-stripping)）で `.ts` をそのまま実行するため、Node.js 22.18以降が必要です。
+
+- `npm run typecheck` — 型検査（`tsc`）
+- `npm test` — 型検査、ビルド、テスト
+- `npm run demo` — デモの再生成
 
 GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします。初回はリポジトリ設定の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にしてください。
 

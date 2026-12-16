@@ -1,10 +1,14 @@
-import { changedKeys, changedLeafCount, diffValue } from "./diff.js";
-import { isPlanText, parsePlanText } from "./text.js";
-import { isApplyLog, parseApplyLog, resultOf } from "./apply.js";
+import { changedKeys, changedLeafCount, diffValue } from "./diff.ts";
+import { isPlanText, parsePlanText } from "./text.ts";
+import { isApplyLog, parseApplyLog, resultOf, type Results } from "./apply.ts";
+import type {
+  ApplyInfo, Change, Diagnostic, EntryAction, JsonValue, Operation, OutputEntry, Plan, PrepareOptions, PreparedData,
+  RelevantAttribute, ResourceChange, ResourceEntry, ResultStatus,
+} from "./types.ts";
 
-export const operations = ["create", "update", "delete", "replace", "import", "move", "forget", "read"];
+export const operations: Operation[] = ["create", "update", "delete", "replace", "import", "move", "forget", "read"];
 
-const deleteReasons = {
+const deleteReasons: Record<string, (rc: ResourceChange) => string> = {
   delete_because_no_resource_config: (rc) => `because ${rc.address} is not in configuration`,
   delete_because_no_module: (rc) => `because ${rc.module_address ?? "its module"} is not in configuration`,
   delete_because_wrong_repetition: () => "because the resource's count / for_each setting no longer matches this instance key",
@@ -13,18 +17,25 @@ const deleteReasons = {
   delete_because_no_move_target: (rc) => `because ${rc.previous_address ?? rc.address} was moved to ${rc.address}, which is not in configuration`,
 };
 
-const readReasons = {
+const readReasons: Record<string, string> = {
   read_because_config_unknown: "config refers to values not yet known",
   read_because_dependency_pending: "depends on a resource or a module with changes pending",
   read_because_check_nested: "the data source is used in a check block",
 };
 
-function describe(rc, actions) {
+interface Description {
+  action: EntryAction;
+  marker: string;
+  sentence: string;
+  notes: string[];
+}
+
+function describe(rc: ResourceChange, actions: string[]): Description {
   const reason = rc.action_reason;
-  const notes = [];
+  const notes: string[] = [];
   let marker = " ";
-  let action = "noop";
-  let sentence;
+  let action: EntryAction = "noop";
+  let sentence: string;
   if (actions.includes("create") && actions.includes("delete")) {
     action = "replace";
     marker = actions[0] === "create" ? "+/-" : "-/+";
@@ -37,10 +48,10 @@ function describe(rc, actions) {
     action = "update"; marker = "~"; sentence = "will be updated in-place";
   } else if (actions.includes("delete")) {
     action = "delete"; marker = "-"; sentence = "will be destroyed";
-    if (deleteReasons[reason]) notes.push(deleteReasons[reason](rc));
+    if (reason && deleteReasons[reason]) notes.push(deleteReasons[reason](rc));
   } else if (actions.includes("read")) {
     action = "read"; marker = "<="; sentence = "will be read during apply";
-    if (readReasons[reason]) notes.push(readReasons[reason]);
+    if (reason && readReasons[reason]) notes.push(readReasons[reason]);
   } else if (actions.includes("forget")) {
     action = "forget"; marker = "."; sentence = "will no longer be managed by Terraform, but will not be destroyed";
   } else if (rc.change?.importing) {
@@ -61,8 +72,8 @@ function describe(rc, actions) {
   return { action, marker, sentence, notes };
 }
 
-function kindsOf(change, actions, rc) {
-  const kinds = [];
+function kindsOf(change: Change, actions: string[], rc: ResourceChange): Operation[] {
+  const kinds: Operation[] = [];
   if (actions.includes("create")) kinds.push("create");
   if (actions.includes("update")) kinds.push("update");
   if (actions.includes("delete")) kinds.push("delete");
@@ -74,7 +85,7 @@ function kindsOf(change, actions, rc) {
   return kinds;
 }
 
-function diffChange(key, change) {
+function diffChange(key: string | null, change: Change) {
   return diffValue(key, change.before, change.after, {
     beforeSensitive: change.before_sensitive,
     afterSensitive: change.after_sensitive,
@@ -84,8 +95,8 @@ function diffChange(key, change) {
   });
 }
 
-function resourceEntry(rc, id) {
-  const change = rc.change ?? {};
+function resourceEntry(rc: ResourceChange, id: string): ResourceEntry | null {
+  const change: Change = rc.change ?? {};
   const actions = Array.isArray(change.actions) ? change.actions : [];
   const kinds = kindsOf(change, actions, rc);
   if (!kinds.length) return null;
@@ -97,7 +108,7 @@ function resourceEntry(rc, id) {
   return {
     id,
     address: rc.address ?? "(unknown resource)",
-    previousAddress: rc.previous_address,
+    ...(rc.previous_address ? { previousAddress: rc.previous_address } : {}),
     mode: rc.mode ?? "managed",
     type: rc.type ?? "",
     name: rc.name ?? "",
@@ -109,25 +120,32 @@ function resourceEntry(rc, id) {
   };
 }
 
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const maskChild = (mask, key) => (isObject(mask) ? mask[key] : mask === true ? true : undefined);
+const isObject = (value: JsonValue): boolean => value !== null && typeof value === "object" && !Array.isArray(value);
+const maskChild = (mask: JsonValue, key: string): JsonValue => (isObject(mask) ? mask[key] : mask === true ? true : undefined);
 
 // Keeps the drift only where `paths` (attribute paths from relevant_attributes)
 // lead, as Terraform does when it renders a plan: other attributes are shown
 // as unchanged. A path that ends at an attribute covers everything below it,
 // and so does any path into a list or set, as in Terraform's renderer.
-function relevantPart(before, after, beforeSensitive, afterSensitive, afterUnknown, paths) {
+interface Part {
+  after: JsonValue;
+  afterSensitive: JsonValue;
+  afterUnknown: JsonValue;
+}
+
+function relevantPart(before: JsonValue, after: JsonValue, beforeSensitive: JsonValue, afterSensitive: JsonValue,
+  afterUnknown: JsonValue, paths: (string | number)[][]): Part {
   if (paths.some((path) => path.length === 0)) return { after, afterSensitive, afterUnknown };
   if (!paths.length) return { after: before, afterSensitive: beforeSensitive, afterUnknown: false };
   if (!isObject(before) || !isObject(after)) return { after, afterSensitive, afterUnknown };
-  const result = { after: {}, afterSensitive: isObject(afterSensitive) ? { ...afterSensitive } : afterSensitive,
+  const result: Part = { after: {}, afterSensitive: isObject(afterSensitive) ? { ...afterSensitive } : afterSensitive,
     afterUnknown: isObject(afterUnknown) ? { ...afterUnknown } : afterUnknown };
   const keys = [before, after, afterSensitive, afterUnknown].filter(isObject).flatMap(Object.keys);
   for (const key of new Set(keys)) {
     const child = relevantPart(before[key], after[key], maskChild(beforeSensitive, key), maskChild(afterSensitive, key),
       maskChild(afterUnknown, key), paths.filter((path) => path[0] === key).map((path) => path.slice(1)));
     if (child.after !== undefined) result.after[key] = child.after;
-    for (const [name, value] of [["afterSensitive", child.afterSensitive], ["afterUnknown", child.afterUnknown]]) {
+    for (const [name, value] of [["afterSensitive", child.afterSensitive], ["afterUnknown", child.afterUnknown]] as ["afterSensitive" | "afterUnknown", JsonValue][]) {
       if (isObject(result[name])) {
         if (value === undefined) delete result[name][key];
         else result[name][key] = value;
@@ -139,14 +157,14 @@ function relevantPart(before, after, beforeSensitive, afterSensitive, afterUnkno
   return result;
 }
 
-function relevantChange(change, paths) {
+function relevantChange(change: Change, paths: (string | number)[][]): Change {
   const part = relevantPart(change.before, change.after, change.before_sensitive, change.after_sensitive,
     change.after_unknown, paths);
   return { ...change, after: part.after, after_sensitive: part.afterSensitive, after_unknown: part.afterUnknown };
 }
 
-function driftEntry(rc, id, relevant) {
-  let change = rc.change ?? {};
+function driftEntry(rc: ResourceChange, id: string, relevant: RelevantAttribute[] | null): ResourceEntry | null {
+  let change: Change = rc.change ?? {};
   const actions = Array.isArray(change.actions) ? change.actions : [];
   if (!actions.length || actions.every((action) => action === "no-op")) return null;
   if (relevant) {
@@ -179,17 +197,17 @@ function driftEntry(rc, id, relevant) {
 // the drift. Plans before format 1.1 (Terraform 1.2) do not record them, and a
 // refresh-only plan, which has no resource changes, shows all of its drift.
 // Terraform leaves relevant_attributes out when it is empty.
-function relevantAttributes(plan) {
+function relevantAttributes(plan: Plan): RelevantAttribute[] | null {
   if (!Array.isArray(plan.resource_changes) || !plan.resource_changes.length) return null;
   if (Array.isArray(plan.relevant_attributes)) return plan.relevant_attributes;
-  const [major, minor] = String(plan.format_version ?? "").split(".").map(Number);
+  const [major = NaN, minor = NaN] = String(plan.format_version ?? "").split(".").map(Number);
   return major > 1 || (major === 1 && minor >= 1) ? [] : null;
 }
 
 // Accepts a parsed `terraform show -json` plan, its JSON text, or the
 // human-readable output of `terraform plan` / `terraform show <planfile>`.
-export function preparePlan(input) {
-  const plan = typeof input === "string" ? (isPlanText(input) ? parsePlanText(input) : JSON.parse(input)) : input;
+export function preparePlan(input: string | Plan): PreparedData {
+  const plan: Plan = typeof input === "string" ? (isPlanText(input) ? parsePlanText(input) : JSON.parse(input)) : input;
   if (!plan || typeof plan !== "object" || Array.isArray(plan)) {
     throw new Error("Expected a Terraform JSON plan object");
   }
@@ -197,8 +215,8 @@ export function preparePlan(input) {
     throw new Error("Expected resource_changes to be an array");
   }
 
-  const counts = Object.fromEntries(operations.map((operation) => [operation, 0]));
-  const resources = [];
+  const counts = Object.fromEntries(operations.map((operation) => [operation, 0])) as Record<Operation, number>;
+  const resources: ResourceEntry[] = [];
   for (const rc of plan.resource_changes ?? []) {
     const entry = resourceEntry(rc, `r${resources.length}`);
     if (!entry) continue;
@@ -206,10 +224,10 @@ export function preparePlan(input) {
     resources.push(entry);
   }
 
-  const outputs = [];
+  const outputs: OutputEntry[] = [];
   for (const [name, change] of Object.entries(plan.output_changes ?? {})) {
     const actions = Array.isArray(change?.actions) ? change.actions : [];
-    const action = actions.includes("create") ? "create" : actions.includes("delete") ? "delete" :
+    const action: OutputEntry["action"] | null = actions.includes("create") ? "create" : actions.includes("delete") ? "delete" :
       actions.includes("update") ? "update" : null;
     if (!action) continue;
     outputs.push({ name, action, diff: diffChange(name, change) });
@@ -221,7 +239,7 @@ export function preparePlan(input) {
   const hasChanges = resources.some((entry) => entry.action !== "import") || outputs.length > 0;
   const drift = relevant && !hasChanges ? [] : (Array.isArray(plan.resource_drift) ? plan.resource_drift : [])
     .map((rc, index) => driftEntry(rc, `d${index}`, relevant))
-    .filter(Boolean);
+    .filter((entry) => entry !== null);
 
   return {
     meta: {
@@ -241,8 +259,8 @@ export function preparePlan(input) {
 const addressParts = /^((?:module\.[^.[]+(?:\[[^\]]*\])?\.)*)(data\.)?([^.]+)\.([^.[]+)(\[.*\])?$/;
 
 // Without a plan, the resources and their actions come from the progress lines.
-function planFromResults(results) {
-  const resource_changes = [];
+function planFromResults(results: Results): Plan {
+  const resource_changes: ResourceChange[] = [];
   for (const record of results.byAddress.values()) {
     const actions = [...new Set(record.steps.map((step) => step.action))];
     if (!actions.length) continue;
@@ -261,25 +279,25 @@ function planFromResults(results) {
 // Accepts the output of `terraform apply -json` or of `terraform apply`. The
 // plan that was applied (`terraform show -json`, or its text) adds the
 // attribute values that the JSON log leaves out.
-export function prepareApply(input, { plan } = {}) {
+export function prepareApply(input: unknown, { plan }: PrepareOptions = {}): PreparedData {
   const log = parseApplyLog(input);
   const planSource = plan != null ? "plan" : log.plan ? "log" : "progress";
   const data = preparePlan(plan ?? log.plan ?? planFromResults(log.results));
   const finished = log.summary != null;
   const byAddress = new Map(data.resources.map((entry) => [entry.address, entry]));
-  const diagnostics = [];
+  const diagnostics: Diagnostic[] = [];
   for (const diagnostic of log.diagnostics) {
     if (diagnostic.address && byAddress.has(diagnostic.address)) log.results.get(diagnostic.address).diagnostics.push(diagnostic);
     else diagnostics.push(diagnostic);
   }
-  const statuses = { complete: 0, errored: 0, started: 0, pending: 0, unknown: 0 };
+  const statuses: Record<ResultStatus, number> = { complete: 0, errored: 0, started: 0, pending: 0, unknown: 0 };
   for (const entry of data.resources) {
     entry.result = resultOf(log.results.byAddress.get(entry.address), entry.action, finished);
     statuses[entry.result.status]++;
   }
   const errored = statuses.errored > 0 || diagnostics.some((diagnostic) => diagnostic.severity === "error");
   data.meta.terraformVersion = log.terraformVersion ?? data.meta.terraformVersion;
-  data.apply = {
+  const apply: ApplyInfo = {
     source: log.source,
     status: errored ? "failed" : finished ? "succeeded" : "incomplete",
     summary: log.summary,
@@ -291,11 +309,12 @@ export function prepareApply(input, { plan } = {}) {
     planSource,
     attributes: data.resources.some((entry) => entry.diff),
   };
+  data.apply = apply;
   return data;
 }
 
 // A plan or an apply log, as the renderers accept them.
-export function prepare(input, options = {}) {
+export function prepare(input: string | Plan, options: PrepareOptions = {}): PreparedData {
   if (options.plan != null || (typeof input === "string" && isApplyLog(input))) return prepareApply(input, options);
   return preparePlan(input);
 }

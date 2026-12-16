@@ -1,14 +1,15 @@
 import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { prepare, ViewerContent } from "./index.js";
+import { prepare, ViewerContent } from "./index.ts";
+import type { Plan, PrepareOptions } from "./types.ts";
 
 // `input` is a plan or an apply log; `options.plan` is the plan of an apply log.
-export function renderStaticHtml(input, options = {}) {
+export function renderStaticHtml(input: string | Plan, options: PrepareOptions = {}): string {
   return renderToStaticMarkup(React.createElement(ViewerContent, { data: prepare(input, options) }));
 }
 
-export function renderInteractiveHtml(input, options = {}) {
+export function renderInteractiveHtml(input: string | Plan, options: PrepareOptions = {}): string {
   const data = prepare(input, options);
   const markup = renderToString(React.createElement(ViewerContent, { data, interactive: true }));
   const json = JSON.stringify(data).replace(/[<>&\u2028\u2029]/g, (char) =>
@@ -22,4 +23,4 @@ export function renderInteractiveHtml(input, options = {}) {
 <body><main id="viewer">${markup}</main><script id="viewer-data" type="application/json">${json}</script><script>${bundle}</script></body></html>`;
 }
 
-export { renderMarkdown, renderMarkdownHtml } from "./markdown.js";
+export { renderMarkdown, renderMarkdownHtml, type MarkdownOptions } from "./markdown.ts";

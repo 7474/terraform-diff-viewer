@@ -2,15 +2,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { prepare, preparePlan } from "../src/index.js";
-import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.js";
-import { lineText, outputLines, resourceBodyLines, resourceLines } from "../src/lines.js";
+import { prepare, preparePlan } from "../src/index.ts";
+import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.ts";
+import { lineText, outputLines, resourceBodyLines, resourceLines } from "../src/lines.ts";
+import type { Change, LineOptions, Plan, PreparedData, ResourceChange, ResourceEntry } from "../src/types.ts";
 
-const resource = (address, actions, extra = {}) => ({
+const resource = (address: string, actions: string[], extra: Change = {}): ResourceChange => ({
   address, type: "t", name: "n", change: { actions, before: null, after: {}, ...extra },
 });
-const body = (change, options) => resourceBodyLines(preparePlan({ resource_changes: [resource("t.n", ["update"], change)] })
-  .resources[0].diff, options).map(lineText).join("\n");
+const body = (change: Change, options?: LineOptions) => resourceBodyLines(preparePlan({ resource_changes: [resource("t.n", ["update"], change)] })
+  .resources[0]!.diff, options).map(lineText).join("\n");
+// The resource of `data` at `address`; fails the test when it is missing.
+const find = (data: PreparedData, address: string): ResourceEntry => {
+  const entry = data.resources.find((r) => r.address === address);
+  assert.ok(entry, `${address} is missing`);
+  return entry;
+};
+const applyOf = (data: PreparedData) => {
+  assert.ok(data.apply, "not an apply");
+  return data.apply;
+};
 const realPlan = JSON.parse(readFileSync(new URL("./fixtures/terraform-data-plan.json", import.meta.url), "utf8"));
 const samplePlan = JSON.parse(readFileSync(new URL("../demo/terraform-plan.json", import.meta.url), "utf8"));
 
@@ -28,13 +39,13 @@ test("counts changes, including imports, moves, removals and replacements", () =
   ] });
   assert.deepEqual(data.counts, { create: 2, update: 1, delete: 2, replace: 1, import: 1, move: 1, forget: 1, read: 1 });
   assert.equal(data.resources.length, 8);
-  assert.equal(data.resources.find((r) => r.address === "replacement").marker, "-/+");
-  assert.throws(() => preparePlan({ resource_changes: {} }), /resource_changes/);
+  assert.equal(find(data, "replacement").marker, "-/+");
+  assert.throws(() => preparePlan({ resource_changes: {} } as unknown as Plan), /resource_changes/);
 });
 
 test("renders a real Terraform plan like terraform show", () => {
   const data = preparePlan(realPlan);
-  const text = (address) => resourceLines(data.resources.find((r) => r.address === address)).map(lineText).join("\n");
+  const text = (address: string) => resourceLines(find(data, address)).map(lineText).join("\n");
   assert.equal(text("terraform_data.a"), [
     "  # terraform_data.a will be updated in-place",
     '  ~ resource "terraform_data" "a" {',
@@ -76,7 +87,7 @@ test("shows only changed attributes, with identifying ones as context", () => {
 });
 
 test("renders nested blocks, sets, JSON strings and multi-line strings readably", () => {
-  const rule = (port, cidr) => ({ from_port: port, to_port: port, protocol: "tcp", cidr_blocks: [cidr] });
+  const rule = (port: number, cidr: string) => ({ from_port: port, to_port: port, protocol: "tcp", cidr_blocks: [cidr] });
   const sg = body({
     before: { ingress: [rule(22, "203.0.113.0/24"), rule(443, "0.0.0.0/0")] },
     after: { ingress: [rule(443, "0.0.0.0/0"), rule(80, "0.0.0.0/0")] },
@@ -85,7 +96,7 @@ test("renders nested blocks, sets, JSON strings and multi-line strings readably"
   assert.match(sg, /\+ ingress \{/);
   assert.match(sg, /# \(1 unchanged block hidden\)/);
 
-  const policy = (actions) => JSON.stringify({ Version: "2012-10-17", Statement: [{ Effect: "Allow", Action: actions }] });
+  const policy = (actions: string[]) => JSON.stringify({ Version: "2012-10-17", Statement: [{ Effect: "Allow", Action: actions }] });
   const json = body({ before: { policy: policy(["s3:GetObject"]) }, after: { policy: policy(["s3:GetObject", "s3:PutObject"]) } });
   assert.match(json, /~ policy = jsonencode\(/);
   assert.match(json, /\+ "s3:PutObject",/);
@@ -164,7 +175,7 @@ test("reads the text output of terraform plan like its JSON", () => {
   const fromJson = preparePlan(json);
   assert.equal(fromText.meta.fromText, true);
   assert.deepEqual(fromText.counts, fromJson.counts);
-  const render = (data) => data.resources.map((r) => resourceLines(r).map(lineText).join("\n")).join("\n");
+  const render = (data: PreparedData) => data.resources.map((r) => resourceLines(r).map(lineText).join("\n")).join("\n");
   // Identical, except where the text does not say what the JSON does.
   assert.equal(render(fromText), render(fromJson));
   assert.deepEqual(
@@ -210,14 +221,21 @@ test("shows only the drift that the plan depends on, like terraform plan", () =>
       after_sensitive: { managed_policy_arns: [false], tags: {}, tags_all: {} },
     },
   };
-  const plan = (extra) => ({
+  // Extra or replaced fields of the plan, malformed ones included.
+  type Extra = Partial<Record<keyof Plan, unknown>>;
+  const plan = (extra: Extra) => ({
     format_version: "1.2",
     resource_changes: [resource("terraform_data.changed", ["update"], { before: { input: "a" }, after: { input: "b" } })],
     resource_drift: [role],
     ...extra,
-  });
-  const drift = (extra) => preparePlan(plan(extra)).drift;
-  const lines = (entry) => resourceLines(entry).map(lineText).join("\n");
+  }) as Plan;
+  const drift = (extra: Extra) => preparePlan(plan(extra)).drift;
+  const first = (extra: Extra) => {
+    const [entry] = drift(extra);
+    assert.ok(entry, "no drift");
+    return entry;
+  };
+  const lines = (entry: ResourceEntry) => resourceLines(entry).map(lineText).join("\n");
 
   // The plan of issue #14: no attribute of the drifted resource is relevant.
   assert.deepEqual(drift({ relevant_attributes: [] }), []);
@@ -227,7 +245,7 @@ test("shows only the drift that the plan depends on, like terraform plan", () =>
   // A relevant attribute that did not change hides the resource too.
   assert.deepEqual(drift({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["id"] }] }), []);
 
-  const [entry] = drift({ relevant_attributes: [
+  const entry = first({ relevant_attributes: [
     { resource: "aws_iam_role.example", attribute: ["max_session_duration"] },
     { resource: "aws_iam_role.example", attribute: ["tags_all", "Owner"] },
   ] });
@@ -238,20 +256,20 @@ test("shows only the drift that the plan depends on, like terraform plan", () =>
   assert.doesNotMatch(lines(entry), /AdministratorAccess/);
 
   // Malformed entries are ignored, and masks of irrelevant attributes follow the before values.
-  const [masked] = preparePlan(plan({
+  const masked = first({
     resource_drift: [{ ...role, change: { ...role.change, after_unknown: { stray: true } } }],
     relevant_attributes: [null, { resource: "aws_iam_role.example", attribute: ["max_session_duration"] }],
-  })).drift;
+  });
   assert.equal(masked.changed, 1);
   assert.doesNotMatch(lines(masked), /stray|known after apply/);
 
   // A path that ends at an attribute covers everything below it.
-  assert.equal(drift({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["managed_policy_arns"] }] })[0].changed, 1);
+  assert.equal(first({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["managed_policy_arns"] }] }).changed, 1);
 
   // Plans before JSON format 1.1 (Terraform 1.2) do not record relevant attributes.
-  assert.equal(drift({ format_version: "1.0" })[0].changed, 4);
+  assert.equal(first({ format_version: "1.0" }).changed, 4);
   // A refresh-only plan has no resource changes and shows all of the drift.
-  assert.equal(drift({ resource_changes: [], relevant_attributes: [] })[0].changed, 4);
+  assert.equal(first({ resource_changes: [], relevant_attributes: [] }).changed, 4);
   // A plan with nothing to do does not list drift.
   assert.deepEqual(drift({
     resource_changes: [resource("terraform_data.same", ["no-op"])],
@@ -262,70 +280,74 @@ test("shows only the drift that the plan depends on, like terraform plan", () =>
 test("collapses resources by default and lists changed attributes", () => {
   const html = renderStaticHtml(samplePlan);
   assert.doesNotMatch(html, /<details class="tfdv-res[^"]*"[^>]*open/);
-  const web = preparePlan(samplePlan).resources.find((r) => r.address === "aws_lb_target_group.app");
+  const web = find(preparePlan(samplePlan), "aws_lb_target_group.app");
   assert.deepEqual(web.changedKeys[0], { key: "port", replace: true });
 });
 
 test("CLI reads standard input and emits each format", () => {
   const input = JSON.stringify({ resource_changes: [resource("example", ["create"], { after: { a: 1 } })] });
-  const run = (format) => execFileSync(process.execPath, ["src/cli.js", "--format", format], { input, encoding: "utf8" });
+  const run = (format: string) => execFileSync(process.execPath, ["src/cli.ts", "--format", format], { input, encoding: "utf8" });
   const html = run("static");
   assert.match(html, /example/);
   assert.doesNotMatch(html, /<script/);
   assert.match(run("markdown"), /\+ {2}\+ resource "t" "n" \{\n\+ {6}\+ a = 1/);
   assert.match(run("interactive"), /^<!doctype html>/);
-  const text = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown", "test/fixtures/text-plan.txt"], { encoding: "utf8" });
+  const text = execFileSync(process.execPath, ["src/cli.ts", "--format", "markdown", "test/fixtures/text-plan.txt"], { encoding: "utf8" });
   assert.match(text, /# terraform_data\.worker\[0\] is tainted, so must be replaced/);
   assert.match(run("markdown-html"), /<td>🟢<\/td><td><code>a<\/code><\/td><td><code>1<\/code><\/td>/);
 });
 
 test("reads the output of terraform apply, as JSON lines or text", () => {
-  const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
-  const results = (data) => Object.fromEntries(data.resources.map((r) => [r.address, r.result.status]));
+  const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
+  const results = (data: PreparedData) => Object.fromEntries(data.resources.map((r) => [r.address, r.result?.status]));
 
   // A failed apply: a provisioner error, and a resource that depends on it.
   const json = prepare(fixture("apply-failed.jsonl"), { plan: fixture("apply-failed.plan.json") });
   const text = prepare(fixture("apply-failed.txt"));
   for (const data of [json, text]) {
-    assert.equal(data.apply.status, "failed");
-    assert.equal(data.apply.planSource, data === json ? "plan" : "log");
-    assert.deepEqual(data.apply.statuses, { complete: 10, errored: 1, started: 0, pending: 1, unknown: 1 });
+    const apply = applyOf(data);
+    assert.equal(apply.status, "failed");
+    assert.equal(apply.planSource, data === json ? "plan" : "log");
+    assert.deepEqual(apply.statuses, { complete: 10, errored: 1, started: 0, pending: 1, unknown: 1 });
     assert.equal(results(data)["terraform_data.migrate[0]"], "errored");
     assert.equal(results(data)["terraform_data.after_migrate[0]"], "pending");
     assert.equal(results(data)["terraform_data.moved_one"], "unknown");
-    const migrate = data.resources.find((r) => r.address === "terraform_data.migrate[0]").result;
+    const migrate = find(data, "terraform_data.migrate[0]").result;
+    assert.ok(migrate);
+    const [diagnostic] = migrate.diagnostics;
     assert.equal(migrate.diagnostics.length, 1);
-    assert.equal(migrate.diagnostics[0].summary, "local-exec provisioner error");
-    assert.equal(migrate.diagnostics[0].location, "main.tf line 80");
-    assert.match(migrate.diagnostics[0].detail, /ERROR: relation "users" already exists/);
+    assert.equal(diagnostic?.summary, "local-exec provisioner error");
+    assert.equal(diagnostic?.location, "main.tf line 80");
+    assert.match(diagnostic?.detail ?? "", /ERROR: relation "users" already exists/);
     assert.deepEqual(migrate.provisioners.map((p) => [p.name, p.status]), [["local-exec", "errored"]]);
-    assert.equal(data.resources.find((r) => r.address === "terraform_data.warmup[0]").result.text, "Creation complete after 11s");
+    assert.equal(find(data, "terraform_data.warmup[0]").result?.text, "Creation complete after 11s");
     assert.ok(data.resources.every((r) => r.diff));
-    assert.equal(data.apply.diagnostics.length, 0);
+    assert.equal(apply.diagnostics.length, 0);
   }
   assert.deepEqual(json.resources.map((r) => [r.address, r.action]), text.resources.map((r) => [r.address, r.action]));
 
   // Without the plan, the JSON log still names each planned action.
   const bare = prepare(fixture("apply-failed.jsonl"));
-  assert.equal(bare.apply.attributes, false);
+  assert.equal(applyOf(bare).attributes, false);
   assert.equal(results(bare)["terraform_data.after_migrate[0]"], "pending");
   assert.equal(bare.counts.replace, 3);
   // The colored text of applying a saved plan has only the progress lines.
   const colored = prepare(fixture("apply-failed-color.txt"));
-  assert.equal(colored.apply.planSource, "progress");
+  assert.equal(applyOf(colored).planSource, "progress");
   assert.equal(results(colored)["terraform_data.migrate[0]"], "errored");
-  assert.equal(colored.resources.find((r) => r.address === "random_id.suffix").action, "replace");
+  assert.equal(find(colored, "random_id.suffix").action, "replace");
 
   // A successful apply, with its outputs.
   for (const name of ["apply.jsonl", "apply.txt"]) {
     const data = prepare(fixture(name));
-    assert.equal(data.apply.status, "succeeded");
-    assert.equal(data.apply.summary.text, "Apply complete! Resources: 7 added, 2 changed, 5 destroyed.");
-    assert.deepEqual([data.apply.summary.add, data.apply.summary.change, data.apply.summary.remove], [7, 2, 5]);
-    assert.deepEqual(data.apply.outputs.map((o) => [o.name, o.sensitive]), [["password", true], ["suffix", false], ["zones", false]]);
+    const apply = applyOf(data);
+    assert.equal(apply.status, "succeeded");
+    assert.equal(apply.summary?.text, "Apply complete! Resources: 7 added, 2 changed, 5 destroyed.");
+    assert.deepEqual([apply.summary?.add, apply.summary?.change, apply.summary?.remove], [7, 2, 5]);
+    assert.deepEqual(apply.outputs?.map((o) => [o.name, o.sensitive]), [["password", true], ["suffix", false], ["zones", false]]);
   }
-  assert.deepEqual(prepare(fixture("apply.jsonl")).apply.outputs[2].value, ["a", "c", "d"]);
-  assert.equal(prepare(fixture("apply.txt")).apply.outputs[2].text, 'tolist([\n  "a",\n  "c",\n  "d",\n])');
+  assert.deepEqual(applyOf(prepare(fixture("apply.jsonl"))).outputs?.[2]?.value, ["a", "c", "d"]);
+  assert.equal(applyOf(prepare(fixture("apply.txt"))).outputs?.[2]?.text, 'tolist([\n  "a",\n  "c",\n  "d",\n])');
 
   const html = renderStaticHtml(fixture("apply-failed.jsonl"), { plan: fixture("apply-failed.plan.json") });
   assert.match(html, /<h2>Terraform apply<\/h2>/);
@@ -339,7 +361,7 @@ test("reads the output of terraform apply, as JSON lines or text", () => {
 });
 
 test("CLI combines an apply log with its plan", () => {
-  const markdown = execFileSync(process.execPath, ["src/cli.js", "--format", "markdown",
+  const markdown = execFileSync(process.execPath, ["src/cli.ts", "--format", "markdown",
     "--plan", "test/fixtures/apply-failed.plan.json", "test/fixtures/apply-failed.jsonl"], { encoding: "utf8" });
   assert.match(markdown, /> - ❌ `terraform_data\.migrate\[0\]` Creation errored after 1s\n> - ⏸️ `terraform_data\.after_migrate\[0\]` Not applied/);
   assert.match(markdown, /<details open><summary>❌ <code>\+<\/code> <code>terraform_data\.migrate\[0\]<\/code>/);
