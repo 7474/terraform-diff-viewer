@@ -6,7 +6,7 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 
 ## CLI
 
-Node.js 18以降が必要です。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
+サポート期間中のNode.js LTS（現在は22・24・26）に対応しています。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
 
 ```sh
 terraform plan -out=tfplan
