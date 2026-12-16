@@ -2,6 +2,6 @@
   "private": true,
   "description": "Tools for the Terraform workflow, pinned with package-lock.json",
   "dependencies": {
-    "terraform-diff-viewer": "0.1.2"
+    "terraform-diff-viewer": "0.2.0"
   }
 }
