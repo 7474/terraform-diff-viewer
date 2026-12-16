@@ -122,7 +122,8 @@ function relevantPart(before, after, beforeSensitive, afterSensitive, afterUnkno
   if (!isObject(before) || !isObject(after)) return { after, afterSensitive, afterUnknown };
   const result = { after: {}, afterSensitive: isObject(afterSensitive) ? { ...afterSensitive } : afterSensitive,
     afterUnknown: isObject(afterUnknown) ? { ...afterUnknown } : afterUnknown };
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+  const keys = [before, after, afterSensitive, afterUnknown].filter(isObject).flatMap(Object.keys);
+  for (const key of new Set(keys)) {
     const child = relevantPart(before[key], after[key], maskChild(beforeSensitive, key), maskChild(afterSensitive, key),
       maskChild(afterUnknown, key), paths.filter((path) => path[0] === key).map((path) => path.slice(1)));
     if (child.after !== undefined) result.after[key] = child.after;
@@ -149,7 +150,7 @@ function driftEntry(rc, id, relevant) {
   const actions = Array.isArray(change.actions) ? change.actions : [];
   if (!actions.length || actions.every((action) => action === "no-op")) return null;
   if (relevant) {
-    const paths = relevant.filter((attr) => !attr.resource || attr.resource === rc.address)
+    const paths = relevant.filter((attr) => isObject(attr) && (!attr.resource || attr.resource === rc.address))
       .map((attr) => (Array.isArray(attr.attribute) ? attr.attribute : []));
     if (!paths.length) return null;
     change = relevantChange(change, paths);

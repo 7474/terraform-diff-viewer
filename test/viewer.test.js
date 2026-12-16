@@ -237,6 +237,14 @@ test("shows only the drift that the plan depends on, like terraform plan", () =>
   assert.match(lines(entry), /\+ Owner\s+= "x"/);
   assert.doesNotMatch(lines(entry), /AdministratorAccess/);
 
+  // Malformed entries are ignored, and masks of irrelevant attributes follow the before values.
+  const [masked] = preparePlan(plan({
+    resource_drift: [{ ...role, change: { ...role.change, after_unknown: { stray: true } } }],
+    relevant_attributes: [null, { resource: "aws_iam_role.example", attribute: ["max_session_duration"] }],
+  })).drift;
+  assert.equal(masked.changed, 1);
+  assert.doesNotMatch(lines(masked), /stray|known after apply/);
+
   // A path that ends at an attribute covers everything below it.
   assert.equal(drift({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["managed_policy_arns"] }] })[0].changed, 1);
 
