@@ -1,6 +1,6 @@
 {
   "name": "terraform-diff-viewer",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Review Terraform plans and apply results as HTML, Markdown or a React component",
   "keywords": [
     "terraform",
