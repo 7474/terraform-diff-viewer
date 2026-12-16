@@ -4,8 +4,9 @@
 # - Push to main:      plan under a lock, wait for approval, apply that plan,
 #                      show the apply result in the job summary and as HTML.
 #
-# Copy this file to .github/workflows/terraform.yml and adjust TF_DIR and the
-# paths filters, the Terraform version and the cloud credentials steps.
+# Copy this file to .github/workflows/terraform.yml and tools/ to
+# .github/terraform-tools/, then adjust TF_DIR and the paths filters, the
+# Terraform version and the cloud credentials steps.
 #
 # Repository settings this example expects:
 # - An environment named "production" (Settings > Environments) with
@@ -19,6 +20,10 @@
 #   - terraform-apply: can change resources, trusted only for the
 #     environment, sub "repo:OWNER/REPO:environment:production".
 #   See the README for the trust policies.
+#
+# terraform-diff-viewer never runs where cloud credentials are: the plan and
+# apply jobs only run Terraform, and separate render jobs, without id-token
+# or secrets, install the viewer from a lockfile and render the results.
 
 name: Terraform
 
@@ -27,11 +32,13 @@ on:
     paths:
       - infra/**
       - .github/workflows/terraform.yml
+      - .github/terraform-tools/**
   push:
     branches: [main]
     paths:
       - infra/**
       - .github/workflows/terraform.yml
+      - .github/terraform-tools/**
 
 permissions:
   contents: read
@@ -39,8 +46,8 @@ permissions:
 env:
   TF_DIR: infra
   TF_IN_AUTOMATION: "true"
-  # Pin the viewer to a minor version.
-  VIEWER: terraform-diff-viewer@0.1
+  # package.json and package-lock.json that pin terraform-diff-viewer.
+  TOOLS_DIR: .github/terraform-tools
 
 # The lock. On main, plan -> approval -> apply runs one at a time: a later
 # merge waits until the earlier run has applied (or failed or been rejected).
@@ -65,9 +72,8 @@ jobs:
       changes: ${{ steps.plan.outputs.changes }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 24
+          persist-credentials: false
       - uses: hashicorp/setup-terraform@v4.0.1
         with:
           terraform_version: 1.17.3
@@ -93,28 +99,51 @@ jobs:
           echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           terraform show -json tfplan > plan.json
 
-      - name: Show the plan
-        run: |
-          npx -y "$VIEWER" --format markdown plan.json >> "$GITHUB_STEP_SUMMARY"
-          npx -y "$VIEWER" --format interactive -o plan.html plan.json
-
+      # Plan files and the JSON plan can contain secrets in clear text, and
+      # anyone who can read the repository can download artifacts: keep them
+      # for one day only.
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: plan-html
-          path: ${{ env.TF_DIR }}/plan.html
-          retention-days: 14
-
-      # The apply job applies exactly this plan. Plan files and the JSON plan
-      # can contain secrets in clear text, and anyone who can read the
-      # repository can download artifacts: keep them for one day only.
-      - if: github.event_name == 'push' && steps.plan.outputs.changes == 'true'
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: tfplan
+          name: plan
           path: |
             ${{ env.TF_DIR }}/tfplan
             ${{ env.TF_DIR }}/plan.json
           retention-days: 1
+
+  render-plan:
+    needs: plan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ${{ env.TOOLS_DIR }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      # Exactly the versions in package-lock.json, checked against their
+      # integrity hashes, without install scripts.
+      - name: Install terraform-diff-viewer
+        working-directory: ${{ env.TOOLS_DIR }}
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: plan
+          path: plan
+      - name: Show the plan
+        run: |
+          viewer="$TOOLS_DIR/node_modules/.bin/terraform-diff-viewer"
+          "$viewer" --format markdown plan/plan.json >> "$GITHUB_STEP_SUMMARY"
+          "$viewer" --format interactive -o plan.html plan/plan.json
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plan-html
+          path: plan.html
+          retention-days: 14
 
   apply:
     needs: plan
@@ -131,9 +160,8 @@ jobs:
         working-directory: ${{ env.TF_DIR }}
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.2.0
         with:
-          node-version: 24
+          persist-credentials: false
       - uses: hashicorp/setup-terraform@v4.0.1
         with:
           terraform_version: 1.17.3
@@ -144,7 +172,7 @@ jobs:
           aws-region: ap-northeast-1
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: tfplan
+          name: plan
           path: ${{ env.TF_DIR }}
 
       - run: terraform init -input=false
@@ -156,16 +184,51 @@ jobs:
           set -o pipefail
           terraform apply -input=false -lock-timeout=5m -json tfplan | tee apply.jsonl
 
-      # Runs also when the apply failed, to show what failed and what was applied.
-      - name: Show the apply result
-        if: ${{ !cancelled() && hashFiles(format('{0}/apply.jsonl', env.TF_DIR)) != '' }}
-        run: |
-          npx -y "$VIEWER" --plan plan.json --format markdown apply.jsonl >> "$GITHUB_STEP_SUMMARY"
-          npx -y "$VIEWER" --plan plan.json --format interactive -o apply.html apply.jsonl
+      # Also when the apply failed, to show what failed and what was applied.
+      - if: ${{ !cancelled() && hashFiles(format('{0}/apply.jsonl', env.TF_DIR)) != '' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: apply-log
+          path: |
+            ${{ env.TF_DIR }}/apply.jsonl
+            ${{ env.TF_DIR }}/plan.json
+          retention-days: 1
 
-      - if: ${{ !cancelled() && hashFiles(format('{0}/apply.html', env.TF_DIR)) != '' }}
+  render-apply:
+    needs: apply
+    # Runs when the apply job ran, whether it succeeded or failed.
+    if: ${{ !cancelled() && (needs.apply.result == 'success' || needs.apply.result == 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: ${{ env.TOOLS_DIR }}
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Install terraform-diff-viewer
+        working-directory: ${{ env.TOOLS_DIR }}
+        run: |
+          npm ci --ignore-scripts
+          npm audit signatures
+      - id: log
+        uses: actions/download-artifact@v8.0.2
+        continue-on-error: true # The apply may have failed before writing a log.
+        with:
+          name: apply-log
+          path: apply
+      - name: Show the apply result
+        if: steps.log.outcome == 'success'
+        run: |
+          viewer="$TOOLS_DIR/node_modules/.bin/terraform-diff-viewer"
+          "$viewer" --plan apply/plan.json --format markdown apply/apply.jsonl >> "$GITHUB_STEP_SUMMARY"
+          "$viewer" --plan apply/plan.json --format interactive -o apply.html apply/apply.jsonl
+      - if: steps.log.outcome == 'success'
         uses: actions/upload-artifact@v7.0.2
         with:
           name: apply-html
-          path: ${{ env.TF_DIR }}/apply.html
+          path: apply.html
           retention-days: 90

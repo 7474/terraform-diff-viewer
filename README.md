@@ -19,6 +19,8 @@ terraform plan -no-color | npx terraform-diff-viewer --format markdown -o plan.m
 
 プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。ソースから利用する場合は `npm ci && npm run build` の後、`npx terraform-diff-viewer` の代わりに `node src/cli.js` を使います。
 
+`npx` は実行のたびにその時点の版を取得します。CIなど認証情報のある環境では、lockfileで版を固定してください（[ビューワを認証情報から切り離す](#ビューワを認証情報から切り離す)）。
+
 | 形式 | 用途 |
 |---|---|
 | `interactive`（既定） | 外部ファイル不要の単一HTML。アドレス検索、操作別フィルタ、全属性の表示切り替え、一括展開/折りたたみ |
@@ -75,12 +77,15 @@ npx terraform-diff-viewer --plan plan.json -o apply.html apply.jsonl
 
 ```mermaid
 flowchart LR
-  PR[Pull Request] --> P1[plan]
-  P1 --> S1[サマリ: plan<br>アーティファクト: plan.html]
+  PR[Pull Request] --> P1[plan<br>読み取りロール]
+  P1 --> R1[render-plan<br>認証情報なし]
+  R1 --> S1[サマリ: plan<br>アーティファクト: plan.html]
   M[mainへのマージ] --> L{{ロック<br>concurrency: terraform-main}}
-  L --> P2[plan] --> A{{承認<br>environment: production}}
-  A --> AP[保存したplanをapply]
-  AP --> S2[サマリ: apply結果<br>アーティファクト: apply.html]
+  L --> P2[plan<br>読み取りロール] --> A{{承認<br>environment: production}}
+  P2 --> R2[render-plan]
+  A --> AP[保存したplanをapply<br>書き込みロール]
+  AP --> R3[render-apply<br>認証情報なし]
+  R3 --> S2[サマリ: apply結果<br>アーティファクト: apply.html]
 ```
 
 - Pull Request
@@ -98,12 +103,27 @@ flowchart LR
     - Required reviewers を設定する（必要なら Prevent self-review も）
     - Deployment branches and tags を Selected branches の `main` に限定する
   - クラウドのロール2つ（下記）、`TF_DIR` と `paths`、Terraformのバージョン
+  - [examples/github-actions/tools](examples/github-actions/tools) を `.github/terraform-tools/` に置く（ビューワのバージョンを固定する `package.json` と `package-lock.json`）
 
 - 注意
   - プランファイルとJSONプランには機密値が平文で含まれ、アーティファクトはリポジトリを読める人なら誰でもダウンロードできる。例では保持期間を1日にしている
   - ジョブサマリは1ステップあたり1MiBまで（[Workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)）。超えるとサマリは表示されないが、HTMLのアーティファクトは残る
   - フォークからのPull RequestにはOIDCトークンやシークレットが渡らないため、planは失敗する
   - `hashicorp/setup-terraform` は `terraform_wrapper: false` にして、Terraformの出力をそのままファイルに書く
+
+### ビューワを認証情報から切り離す
+
+ワークフローの中で実行するサードパーティのコードは、そのジョブの認証情報を使えます。この例ではterraform-diff-viewerを、クラウドの認証情報がないジョブだけで実行します。
+
+- planとapplyのジョブはTerraformだけを実行し、JSONプランとapplyのログをアーティファクトに渡す
+- `render-plan` と `render-apply` のジョブがビューワでMarkdownとHTMLを作る
+  - 権限は `contents: read` のみで、`id-token` もシークレットも渡さない
+  - リポジトリは `.github/terraform-tools/` だけを取得し、Gitの認証情報を残さない（`persist-credentials: false`）
+- `npx` で実行時に取得せず、`package-lock.json` で固定した版を `npm ci --ignore-scripts` で入れる
+  - lockfileのintegrityハッシュと一致しないものは入らない。インストールスクリプトも実行しない
+  - `npm audit signatures` でレジストリの署名とprovenanceを検証する（[npm audit](https://docs.npmjs.com/cli/v11/commands/npm-audit)）
+  - 0.1.0は手元から公開したためprovenanceがない。0.1.1以降はGitHub Actionsから公開するため付く
+  - バージョンを上げるときは `npm install terraform-diff-viewer@<version>` でlockfileを更新してレビューする（Dependabotの対象にもできる）
 
 ### planとapplyのロールの分離
 
