@@ -141,7 +141,9 @@ jobs:
           "$viewer" --format interactive -o plan.html plan/plan.json
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: plan-html
+          # Upload the HTML file itself, not a zip, so it opens directly. The
+          # artifact is named after the file (plan.html); "name" would be ignored.
+          archive: false
           path: plan.html
           retention-days: 14
 
@@ -229,6 +231,8 @@ jobs:
       - if: steps.log.outcome == 'success'
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: apply-html
+          # Upload the HTML file itself, not a zip, so it opens directly. The
+          # artifact is named after the file (apply.html); "name" would be ignored.
+          archive: false
           path: apply.html
           retention-days: 90

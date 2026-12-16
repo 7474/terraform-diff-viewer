@@ -106,6 +106,7 @@ flowchart LR
   - [examples/github-actions/tools](examples/github-actions/tools) を `.github/terraform-tools/` に置く（ビューワのバージョンを固定する `package.json` と `package-lock.json`）
 
 - 注意
+  - HTMLは `actions/upload-artifact` の `archive: false` でzipにせずそのまま添付する（v7以降。アーティファクト名はファイル名になり、1ファイルのみ）
   - プランファイルとJSONプランには機密値が平文で含まれ、アーティファクトはリポジトリを読める人なら誰でもダウンロードできる。例では保持期間を1日にしている
   - ジョブサマリは1ステップあたり1MiBまで（[Workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)）。超えるとサマリは表示されないが、HTMLのアーティファクトは残る
   - フォークからのPull RequestにはOIDCトークンやシークレットが渡らないため、planは失敗する
