@@ -84,6 +84,20 @@ function diffChange(key, change) {
   });
 }
 
+function filterDiff(node, paths, path = []) {
+  if (paths.some((candidate) =>
+    candidate.length <= path.length && candidate.every((part, index) => part === path[index]))) return node;
+  const matching = paths.filter((candidate) =>
+    path.every((part, index) => part === candidate[index]));
+  if (!matching.length) return null;
+  if (node.c === "array") return node;
+  if (!node.ch) return null;
+  const children = node.ch.map((child) =>
+    child.k == null ? null : filterDiff(child, matching, [...path, child.k])
+  ).filter(Boolean);
+  return children.length ? { ...node, ch: children } : null;
+}
+
 function resourceEntry(rc, id) {
   const change = rc.change ?? {};
   const actions = Array.isArray(change.actions) ? change.actions : [];
@@ -109,12 +123,14 @@ function resourceEntry(rc, id) {
   };
 }
 
-function driftEntry(rc, id) {
+function driftEntry(rc, id, relevantPaths) {
   const change = rc.change ?? {};
   const actions = Array.isArray(change.actions) ? change.actions : [];
   if (!actions.length || actions.every((action) => action === "no-op")) return null;
   const deleted = actions.includes("delete");
   const diff = diffChange(null, change);
+  const filteredDiff = relevantPaths ? filterDiff(diff, relevantPaths) : diff;
+  if (!filteredDiff || !changedLeafCount(filteredDiff)) return null;
   return {
     id,
     address: rc.address ?? "(unknown resource)",
@@ -126,9 +142,9 @@ function driftEntry(rc, id) {
     marker: deleted ? "-" : "~",
     sentence: deleted ? "has been deleted" : "has changed",
     notes: [],
-    changed: changedLeafCount(diff),
-    changedKeys: changedKeys(diff),
-    diff,
+    changed: changedLeafCount(filteredDiff),
+    changedKeys: changedKeys(filteredDiff),
+    diff: filteredDiff,
   };
 }
 
@@ -161,8 +177,17 @@ export function preparePlan(input) {
     outputs.push({ name, action, diff: diffChange(name, change) });
   }
 
+  const hasRelevantAttributes = Array.isArray(plan.relevant_attributes);
   const drift = (Array.isArray(plan.resource_drift) ? plan.resource_drift : [])
-    .map((rc, index) => driftEntry(rc, `d${index}`))
+    .map((rc, index) => {
+      if (!hasRelevantAttributes) return driftEntry(rc, `d${index}`);
+      const relevantPaths = plan.relevant_attributes
+        .filter((entry) => entry?.resource === rc.address)
+        .map((entry) => Array.isArray(entry.attribute) ? entry.attribute :
+          typeof entry.attribute === "string" ? [entry.attribute] : [])
+        .filter((path) => path.length && path.every((part) => typeof part === "string" || typeof part === "number"));
+      return relevantPaths.length ? driftEntry(rc, `d${index}`, relevantPaths) : null;
+    })
     .filter(Boolean);
 
   return {

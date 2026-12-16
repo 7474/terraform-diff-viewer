@@ -32,6 +32,40 @@ test("counts changes, including imports, moves, removals and replacements", () =
   assert.throws(() => preparePlan({ resource_changes: {} }), /resource_changes/);
 });
 
+test("shows only drift relevant to the plan", () => {
+  const plan = {
+    resource_drift: [
+      resource("aws_iam_role.example", ["update"], {
+        before: { tags: { Name: "old", Team: "old" }, inline_policy: null },
+        after: { tags: { Name: "new", Team: "new" }, inline_policy: {} },
+      }),
+      resource("aws_iam_role.unrelated", ["update"], { before: { name: "old" }, after: { name: "new" } }),
+    ],
+    relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["tags", "Name"] }],
+  };
+  const data = preparePlan(plan);
+  assert.deepEqual(data.drift.map((entry) => entry.address), ["aws_iam_role.example"]);
+  const diff = JSON.stringify(data.drift[0].diff);
+  assert.match(diff, /Name/);
+  assert.doesNotMatch(diff, /Team|inline_policy/);
+
+  const noRelevantDrift = { resource_drift: plan.resource_drift, relevant_attributes: [] };
+  assert.deepEqual(preparePlan(noRelevantDrift).drift, []);
+  assert.doesNotMatch(renderMarkdown(noRelevantDrift), /Objects changed outside of Terraform/);
+
+  assert.equal(preparePlan({ resource_drift: plan.resource_drift }).drift.length, 2);
+
+  const text = [
+    "Note: Objects have changed outside of Terraform",
+    "",
+    "  # t.n has changed",
+    '  ~ resource "t" "n" {',
+    '      ~ value = "before" -> "after"',
+    "    }",
+  ].join("\n");
+  assert.equal(preparePlan(text).drift.length, 1);
+});
+
 test("renders a real Terraform plan like terraform show", () => {
   const data = preparePlan(realPlan);
   const text = (address) => resourceLines(data.resources.find((r) => r.address === address)).map(lineText).join("\n");
