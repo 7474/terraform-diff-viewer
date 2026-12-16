@@ -127,12 +127,14 @@ flowchart LR
 
 プライベートリポジトリでは、GitHubのプランによってEnvironmentsの機能が制限されます（[Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)）。
 
-| プラン（プライベートリポジトリ） | Environment | Deployment branches | Required reviewers |
-|---|---|---|---|
-| Free | 作れない | － | － |
-| Team | 作れる | 使える | 使えない |
-| Enterprise | 作れる | 使える | 使える |
+| プラン（プライベートリポジトリ） | Deployment branches | Required reviewers |
+|---|---|---|
+| Free | 使えない（Environment自体を作れない） | 使えない |
+| Pro・Team | 使える | 使えない |
+| Enterprise | 制限の記載なし | 制限の記載なし |
 
+- ドキュメントの記載: "If you are on a GitHub Free, GitHub Pro, or GitHub Team plan, required reviewers are only available for public repositories."
+- FreeでEnvironmentを作れないこと、TeamでRequired reviewersが表示されないことは、実際の画面でも確認した
 - Required reviewersがないと、applyジョブは承認を待たずに進む。マージがapplyの承認になる
 - この場合も、下記の指紋の照合で「レビューしたplanと同じ変更」だけをapplyする
 - Deployment branchesを `main` に限る設定はTeamでも使え、PRからapplyロールを使われるのを防ぐにはこれで足りる
@@ -157,6 +159,7 @@ PRでレビューしたplanと、マージ後にmainでplanし直した結果は
   - そのPRの最終コミットで最後に成功したこのワークフローの実行を探し、`actions/download-artifact` の `run-id` で指紋を取得する
   - mainのplanの指紋と比べ、一致しなければ失敗してapplyしない。サマリに新しい指紋と変更一覧の差分を出す
 - 食い違ったときは、mainのplanを確認したうえで、その指紋を入力して手動実行するとapplyできる
+- Pull Requestを経ずにmainへ直接pushした変更は、照合するplanがないためapplyしない。手動実行で指紋を指定してapplyする
 - mainのplanからapplyまでのずれは、保存したプランファイルを使うためTerraform自身が防ぐ
 
 ### PRのチェック一覧にplanの件数を出す
