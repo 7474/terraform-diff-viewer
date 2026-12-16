@@ -461,7 +461,7 @@
 
 <sub>2 unchanged attributes hidden</sub>
 
-<details><summary>Objects changed outside of Terraform (2)</summary>
+<details><summary>Objects changed outside of Terraform (1)</summary>
 
 Terraform detected these changes while refreshing state. They are not actions of this plan.
 
@@ -477,18 +477,5 @@ Terraform detected these changes while refreshing state. They are not actions of
 </table>
 
 <sub>41 unchanged attributes hidden</sub>
-
-<p><code>aws_instance.web</code> has changed</p>
-
-<table>
-<thead><tr><th></th><th>Attribute</th><th>Before</th><th>After</th></tr></thead>
-<tbody>
-<tr><td>⚪</td><td><code>id</code></td><td colspan="2"><code>"i-0a1b2c3d4e5f60718"</code></td></tr>
-<tr><td>⚪</td><td><code>tags</code></td><td colspan="2"><code>{ Name = "shop-web" }</code></td></tr>
-<tr><td>🟢</td><td><code>tags_all.PatchGroup</code></td><td></td><td><code>"prod-linux"</code></td></tr>
-</tbody>
-</table>
-
-<sub>37 unchanged attributes hidden</sub>
 
 </details>

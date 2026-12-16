@@ -93,6 +93,8 @@ npx terraform-diff-viewer --plan plan.json -o apply.html apply.jsonl
   - `Plan: N to import, N to add, N to change, N to destroy.` の要約と、削除・置換されるリソースの一覧
   - リソースは既定で折りたたみ、見出しに操作・アドレス・変更される属性名（置換の原因は赤）を表示
   - 出力値の変更（`output_changes`）と、Terraform外で行われた変更（`resource_drift`）
+    - Terraform外での変更は、`terraform plan` と同じく、planが依存する属性（`relevant_attributes`）の変更だけを表示
+    - `relevant_attributes` のない古いプラン（JSON形式1.0以前）と、refresh-onlyのプランでは全件を表示
 
 ## React
 

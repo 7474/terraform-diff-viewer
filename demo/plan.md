@@ -587,7 +587,7 @@
      ]
 ```
 
-<details><summary>Objects changed outside of Terraform (2)</summary>
+<details><summary>Objects changed outside of Terraform (1)</summary>
 
 Terraform detected these changes while refreshing state. They are not actions of this plan.
 
@@ -600,22 +600,6 @@ Terraform detected these changes while refreshing state. They are not actions of
              Name = "shop-prod"
          }
          # (41 unchanged attributes hidden)
-     }
-```
-
-```diff
-   # aws_instance.web has changed
-!  ~ resource "aws_instance" "web" {
-         id                                   = "i-0a1b2c3d4e5f60718"
-         tags                                 = {
-             Name = "shop-web"
-         }
-!      ~ tags_all                             = {
-+          + PatchGroup = "prod-linux"
-             # (4 unchanged attributes hidden)
-         }
-         # (26 unchanged attributes hidden)
-         # (7 unchanged blocks hidden)
      }
 ```
 
