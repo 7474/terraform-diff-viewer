@@ -3,11 +3,11 @@ import { createRequire } from "node:module";
 import { Marked } from "marked";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.js";
-import { TerraformDiffViewer } from "../src/index.js";
+import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.ts";
+import { TerraformDiffViewer } from "../src/index.ts";
 
 const plan = JSON.parse(readFileSync(new URL("./terraform-plan.json", import.meta.url), "utf8"));
-const write = (name, content) => writeFileSync(new URL(`./${name}`, import.meta.url), content);
+const write = (name: string, content: string) => writeFileSync(new URL(`./${name}`, import.meta.url), content);
 const pageStyle = "body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5rem 1rem 3rem}@media (prefers-color-scheme:dark){body{background:#0d1117}}";
 
 write("static.html", renderStaticHtml(plan));
@@ -28,25 +28,25 @@ write("react.html", `<!doctype html>
 
 // Markdown outputs, both as raw Markdown and rendered the way GitHub shows
 // them in a pull request comment (GitHub's CSS, diff highlighting and alerts).
-const escapeHtml = (text) => text.replace(/[&<>"]/g, (char) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]);
-const diffClasses = { "+": "pl-mi1", "-": "pl-md", "!": "pl-mc" };
+const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[char]!);
+const diffClasses: Record<string, string> = { "+": "pl-mi1", "-": "pl-md", "!": "pl-mc" };
 const marked = new Marked({
   gfm: true,
   renderer: {
     code({ text, lang }) {
       const lines = text.split("\n").map((line) => {
-        const cls = lang === "diff" ? diffClasses[line[0]] : undefined;
+        const cls = lang === "diff" ? diffClasses[line[0] ?? ""] : undefined;
         return cls ? `<span class="${cls}">${escapeHtml(line)}</span>` : escapeHtml(line);
       });
       return `<div class="highlight highlight-source-${escapeHtml(lang ?? "text")}"><pre>${lines.join("\n")}</pre></div>\n`;
     },
   },
 });
-const alertTitles = { NOTE: "Note", TIP: "Tip", IMPORTANT: "Important", WARNING: "Warning", CAUTION: "Caution" };
-function githubAlerts(html) {
+const alertTitles: Record<string, string> = { NOTE: "Note", TIP: "Tip", IMPORTANT: "Important", WARNING: "Warning", CAUTION: "Caution" };
+function githubAlerts(html: string) {
   return html.replace(/<blockquote>\n<p>\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\n?([\s\S]*?)<\/blockquote>/g,
-    (_, type, body) => `<div class="markdown-alert markdown-alert-${type.toLowerCase()}"><p class="markdown-alert-title">${alertTitles[type]}</p><p>${body}</div>`);
+    (_, type: string, body: string) => `<div class="markdown-alert markdown-alert-${type.toLowerCase()}"><p class="markdown-alert-title">${alertTitles[type]}</p><p>${body}</div>`);
 }
 const require = createRequire(import.meta.url);
 const githubCss = readFileSync(require.resolve("github-markdown-css/github-markdown.css"), "utf8");
@@ -70,7 +70,7 @@ main{max-width:60rem;margin:0 auto;padding:1.5rem 1rem 3rem}
 <body><main><p class="demo-note">${title}: <a href="./${source}">${source}</a> rendered as a GitHub pull request comment.
 See also the <a href="./${otherPage}">${otherTitle}</a> version.</p>
 <article class="markdown-body">
-${githubAlerts(marked.parse(markdown))}
+${githubAlerts(marked.parse(markdown, { async: false }))}
 </article></main></body></html>`);
 }
 

@@ -1,12 +1,27 @@
 // Reads the output of `terraform apply`: either its machine-readable UI
 // (`terraform apply -json`, one JSON object per line) or its text output.
 // https://developer.hashicorp.com/terraform/internals/machine-readable-ui
-import { parsePlanText } from "./text.js";
+import { parsePlanText } from "./text.ts";
+import type {
+  ApplyOutput, ApplySummary, Diagnostic, JsonValue, Plan, Provisioner, ResourceChange, ResourceResult, ResultRecord,
+  ResultStatus, Step, StepStatus,
+} from "./types.ts";
+
+export interface ApplyLog {
+  source: "json" | "text";
+  terraformVersion: string | null;
+  // The plan in the log: planned_change messages, or the printed plan.
+  plan: Plan | null;
+  results: Results;
+  diagnostics: Diagnostic[];
+  summary: ApplySummary | null;
+  outputs: ApplyOutput[] | null;
+}
 
 const ansi = /\x1b\[[0-9;]*[A-Za-z]/g;
 
 // Planned actions of `planned_change` messages, as `terraform show -json` spells them.
-const plannedActions = {
+const plannedActions: Record<string, string[]> = {
   create: ["create"],
   update: ["update"],
   delete: ["delete"],
@@ -17,22 +32,22 @@ const plannedActions = {
   noop: ["no-op"],
 };
 
-const plannedReasons = {
+const plannedReasons: Record<string, string> = {
   tainted: "replace_because_tainted",
   requested: "replace_by_request",
   cannot_update: "replace_because_cannot_update",
 };
 
-const verbs = {
+const verbs: Record<string, string[]> = {
   create: ["Creating", "Creation", "creating"],
   update: ["Modifying", "Modifications", "modifying"],
   delete: ["Destroying", "Destruction", "destroying"],
   read: ["Reading", "Read", "reading"],
 };
 
-export function isApplyJson(text) {
+export function isApplyJson(text: unknown): text is string {
   if (typeof text !== "string") return false;
-  const first = text.trimStart().split("\n", 1)[0];
+  const first = text.trimStart().split("\n", 1)[0] ?? "";
   try {
     const message = JSON.parse(first);
     return message !== null && typeof message === "object" && "@message" in message;
@@ -45,39 +60,41 @@ export function isApplyJson(text) {
 // or at least ends with its summary.
 const textProgress = /^\S.*: (?:Creating|Modifying|Destroying|Reading)\.\.\.(?: \[id=.*\])?$|^(?:Apply|Destroy) complete! Resources: /m;
 
-export function isApplyText(text) {
+export function isApplyText(text: unknown): text is string {
   return typeof text === "string" && !text.trimStart().startsWith("{") && textProgress.test(text.replace(ansi, ""));
 }
 
-export function isApplyLog(text) {
+export function isApplyLog(text: unknown): text is string {
   return isApplyJson(text) || isApplyText(text);
 }
 
-function parseDuration(text) {
+function parseDuration(text: string): number | null {
   const match = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+(?:\.\d+)?)s)?$/.exec(text.trim());
   if (!match) return null;
   return Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Math.round(Number(match[3] ?? 0));
 }
 
-class Results {
+export class Results {
+  byAddress: Map<string, ResultRecord>;
+
   constructor() {
     this.byAddress = new Map();
   }
 
-  get(address) {
+  get(address: string): ResultRecord {
     if (!this.byAddress.has(address)) {
       this.byAddress.set(address, { address, steps: [], provisioners: [], diagnostics: [] });
     }
-    return this.byAddress.get(address);
+    return this.byAddress.get(address)!;
   }
 
   // A replacement runs as two steps (destroy and create) on the same address.
-  start(address, action, id) {
+  start(address: string, action: string, id?: string | null) {
     const result = this.get(address);
     result.steps.push({ action, status: "started", elapsed: null, id: id ?? null });
   }
 
-  step(address, action) {
+  step(address: string, action: string): Step {
     const steps = this.get(address).steps;
     let step = [...steps].reverse().find((item) => item.action === action);
     if (!step) {
@@ -87,18 +104,18 @@ class Results {
     return step;
   }
 
-  finish(address, action, status, elapsed, id) {
+  finish(address: string, action: string, status: StepStatus, elapsed?: number | null, id?: string | null) {
     const step = this.step(address, action);
     step.status = status;
     if (elapsed != null) step.elapsed = elapsed;
     if (id != null) step.id = id;
   }
 
-  progress(address, action, elapsed) {
+  progress(address: string, action: string, elapsed: number | null) {
     this.step(address, action).elapsed = elapsed;
   }
 
-  provisioner(address, name) {
+  provisioner(address: string, name: string): Provisioner {
     const provisioners = this.get(address).provisioners;
     let provisioner = [...provisioners].reverse().find((item) => item.name === name && item.status === "started");
     if (!provisioner) {
@@ -109,7 +126,7 @@ class Results {
   }
 }
 
-function diagnosticFrom(message) {
+function diagnosticFrom(message: JsonValue): Diagnostic {
   const diagnostic = message.diagnostic ?? {};
   const range = diagnostic.range;
   return {
@@ -123,9 +140,9 @@ function diagnosticFrom(message) {
   };
 }
 
-function plannedChange(change) {
+function plannedChange(change: JsonValue): ResourceChange {
   const resource = change.resource ?? {};
-  const rc = {
+  const rc: ResourceChange = {
     address: resource.addr,
     module_address: resource.module || undefined,
     type: resource.resource_type,
@@ -136,15 +153,16 @@ function plannedChange(change) {
   };
   rc.mode = /^(?:module\.[^.]+(?:\[[^\]]*\])?\.)*data\./.test(resource.addr ?? "") ? "data" : "managed";
   if (change.previous_resource?.addr) rc.previous_address = change.previous_resource.addr;
-  if (change.action === "import") rc.change.importing = {};
+  if (change.action === "import") rc.change!.importing = {};
   return rc;
 }
 
-function parseJson(input) {
-  const log = { source: "json", terraformVersion: null, plan: { resource_changes: [] }, results: new Results(), diagnostics: [], summary: null, outputs: null };
+function parseJson(input: string): ApplyLog {
+  const plan: Plan & { resource_changes: ResourceChange[] } = { resource_changes: [] };
+  const log: ApplyLog = { source: "json", terraformVersion: null, plan, results: new Results(), diagnostics: [], summary: null, outputs: null };
   for (const line of input.split(/\r?\n/)) {
     if (!line.trim()) continue;
-    let message;
+    let message: JsonValue;
     try {
       message = JSON.parse(line);
     } catch {
@@ -157,7 +175,7 @@ function parseJson(input) {
         log.terraformVersion = message.terraform ?? null;
         break;
       case "planned_change":
-        if (message.change?.resource?.addr) log.plan.resource_changes.push(plannedChange(message.change));
+        if (message.change?.resource?.addr) plan.resource_changes.push(plannedChange(message.change));
         break;
       case "apply_start":
         log.results.start(address, hook.action, hook.id_value);
@@ -190,7 +208,7 @@ function parseJson(input) {
         if (message.changes?.operation !== "plan") log.summary = { text: message["@message"], ...message.changes };
         break;
       case "outputs":
-        log.outputs = Object.entries(message.outputs ?? {}).map(([name, output]) => ({
+        log.outputs = Object.entries<JsonValue>(message.outputs ?? {}).map(([name, output]) => ({
           name,
           sensitive: output.sensitive === true,
           value: output.value,
@@ -203,14 +221,14 @@ function parseJson(input) {
 }
 
 // Diagnostics in the text output: boxed with "│" when colored, plain otherwise.
-function readDiagnostic(lines, start) {
-  const boxed = lines[start].startsWith("│");
-  const strip = (line) => boxed ? line.replace(/^│ ?/, "") : line;
-  const head = /^(Error|Warning): (.*)$/.exec(strip(lines[start]));
-  const body = [];
+function readDiagnostic(lines: string[], start: number): { diagnostic: Diagnostic; next: number } {
+  const boxed = lines[start]!.startsWith("│");
+  const strip = (line: string) => boxed ? line.replace(/^│ ?/, "") : line;
+  const head = /^(Error|Warning): (.*)$/.exec(strip(lines[start]!))!;
+  const body: string[] = [];
   let i = start + 1;
   for (; i < lines.length; i++) {
-    const line = lines[i];
+    const line = lines[i]!;
     if (boxed) {
       if (line.startsWith("╵")) {
         i++;
@@ -222,11 +240,11 @@ function readDiagnostic(lines, start) {
     }
     body.push(strip(line));
   }
-  while (body.length && !body.at(-1).trim()) body.pop();
-  while (body.length && !body[0].trim()) body.shift();
-  const diagnostic = {
+  while (body.length && !body.at(-1)!.trim()) body.pop();
+  while (body.length && !body[0]!.trim()) body.shift();
+  const diagnostic: Diagnostic = {
     severity: head[1] === "Warning" ? "warning" : "error",
-    summary: head[2],
+    summary: head[2]!,
     detail: "",
     address: null,
     location: null,
@@ -237,7 +255,7 @@ function readDiagnostic(lines, start) {
   let j = 0;
   const withLine = /^ {2}with (.+),$/.exec(body[j] ?? "");
   if (withLine) {
-    diagnostic.address = withLine[1];
+    diagnostic.address = withLine[1]!;
     j++;
   }
   const onLine = /^ {2}on (.+) line (\d+)(?:, in (.+))?:$/.exec(body[j] ?? "");
@@ -245,28 +263,28 @@ function readDiagnostic(lines, start) {
     diagnostic.location = `${onLine[1]} line ${onLine[2]}`;
     diagnostic.context = onLine[3] ?? null;
     j++;
-    const code = [];
-    while (j < body.length && /^ {2}\s*\d+:|^ {2}\s+[│├].*/.test(body[j])) code.push(body[j++].trim());
+    const code: string[] = [];
+    while (j < body.length && /^ {2}\s*\d+:|^ {2}\s+[│├].*/.test(body[j]!)) code.push(body[j++]!.trim());
     if (code.length) diagnostic.code = code.join("\n");
   }
   diagnostic.detail = body.slice(j).join("\n").trim();
   return { diagnostic, next: i };
 }
 
-function readOutputs(lines, start) {
-  const outputs = [];
+function readOutputs(lines: string[], start: number): { outputs: ApplyOutput[]; next: number } {
+  const outputs: (Omit<ApplyOutput, "text"> & { text: string[] })[] = [];
   let i = start;
   for (; i < lines.length; i++) {
-    const line = lines[i];
+    const line = lines[i]!;
     if (!line.trim()) {
       if (outputs.length) break;
       continue;
     }
     const attribute = /^([^\s=]+) = (.*)$/.exec(line);
     if (attribute) {
-      outputs.push({ name: attribute[1], sensitive: attribute[2] === "<sensitive>", text: [attribute[2]], known: true });
+      outputs.push({ name: attribute[1]!, sensitive: attribute[2] === "<sensitive>", text: [attribute[2]!], known: true });
     } else if (outputs.length) {
-      outputs.at(-1).text.push(line);
+      outputs.at(-1)!.text.push(line);
     } else {
       break;
     }
@@ -274,10 +292,10 @@ function readOutputs(lines, start) {
   return { outputs: outputs.map(({ text, ...output }) => ({ ...output, text: text.join("\n") })), next: i };
 }
 
-function parseText(input) {
+function parseText(input: string): ApplyLog {
   const text = input.replace(ansi, "").replace(/\r+\n/g, "\n");
   const lines = text.split("\n");
-  const log = { source: "text", terraformVersion: null, plan: null, results: new Results(), diagnostics: [], summary: null, outputs: null };
+  const log: ApplyLog = { source: "text", terraformVersion: null, plan: null, results: new Results(), diagnostics: [], summary: null, outputs: null };
   // The plan that `terraform apply` prints before asking for approval.
   const plan = parsePlanText(text);
   if (plan.resource_changes.length || Object.keys(plan.output_changes).length) log.plan = plan;
@@ -287,26 +305,26 @@ function parseText(input) {
   const still = new RegExp(`^${address}: Still (creating|modifying|destroying|reading)\\.\\.\\. \\[(\\S+) elapsed\\]$`);
   const provisioning = new RegExp(`^${address}: Provisioning with '(.+)'\\.\\.\\.$`);
   const provisionOutput = new RegExp(`^${address} \\(([^)]+)\\): ?(.*)$`);
-  const actionOf = (word) => Object.keys(verbs).find((action) => verbs[action].includes(word));
+  const actionOf = (word: string) => Object.keys(verbs).find((action) => verbs[action]!.includes(word))!;
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    let match;
+    const line = lines[i]!;
+    let match: RegExpExecArray | null;
     if ((match = start.exec(line))) {
-      log.results.start(match[1], actionOf(match[2]), match[3]);
+      log.results.start(match[1]!, actionOf(match[2]!), match[3]);
     } else if ((match = complete.exec(line))) {
-      log.results.finish(match[1], actionOf(match[2]), "complete", parseDuration(match[3]), match[4]);
+      log.results.finish(match[1]!, actionOf(match[2]!), "complete", parseDuration(match[3]!), match[4]);
     } else if ((match = still.exec(line))) {
-      log.results.progress(match[1], actionOf(match[2]), parseDuration(match[3]));
+      log.results.progress(match[1]!, actionOf(match[2]!), parseDuration(match[3]!));
     } else if ((match = provisioning.exec(line))) {
-      log.results.provisioner(match[1], match[2]);
+      log.results.provisioner(match[1]!, match[2]!);
     } else if ((match = provisionOutput.exec(line))) {
-      log.results.provisioner(match[1], match[2]).output.push(match[3]);
+      log.results.provisioner(match[1]!, match[2]!).output.push(match[3]!);
     } else if (/^│? ?(?:Error|Warning): /.test(line) && (line.startsWith("│") || /^(?:Error|Warning): /.test(line))) {
       const { diagnostic, next } = readDiagnostic(lines, i);
       log.diagnostics.push(diagnostic);
       i = next - 1;
     } else if ((match = /^(Apply|Destroy) complete! Resources: (.*)\.$/.exec(line))) {
-      const counts = Object.fromEntries([...match[2].matchAll(/(\d+) (\w+)/g)].map(([, n, word]) => [word, Number(n)]));
+      const counts: Record<string, number> = Object.fromEntries([...match[2]!.matchAll(/(\d+) (\w+)/g)].map(([, n, word]) => [word, Number(n)]));
       log.summary = {
         text: line,
         add: counts.added ?? 0,
@@ -324,13 +342,13 @@ function parseText(input) {
   return log;
 }
 
-export function parseApplyLog(input) {
+export function parseApplyLog(input: unknown): ApplyLog {
   if (isApplyJson(input)) return parseJson(input);
   if (isApplyText(input)) return parseText(input);
   throw new Error("Expected the output of terraform apply (-json or text)");
 }
 
-const resultWords = {
+const resultWords: Record<string, string> = {
   create: "Creation",
   update: "Modifications",
   delete: "Destruction",
@@ -340,13 +358,13 @@ const resultWords = {
 // The outcome of one resource: "complete", "errored", "started" (no outcome
 // was logged, e.g. after an interrupt), "pending" (never started) or
 // "unknown" (a state-only change in an apply that did not finish).
-export function resultOf(record, plannedAction, finished) {
+export function resultOf(record: ResultRecord | undefined, plannedAction: string, finished: boolean): ResourceResult {
   const steps = record?.steps ?? [];
   const diagnostics = record?.diagnostics ?? [];
   const provisioners = record?.provisioners ?? [];
   const errored = steps.some((step) => step.status === "errored") ||
     diagnostics.some((diagnostic) => diagnostic.severity === "error");
-  let status;
+  let status: ResultStatus;
   if (errored) status = "errored";
   else if (!steps.length) {
     // Moves, imports and forgets change only the state, with no progress lines.
@@ -360,10 +378,10 @@ export function resultOf(record, plannedAction, finished) {
   const last = steps.at(-1);
   const elapsed = steps.reduce((sum, step) => sum + (step.elapsed ?? 0), 0);
   const id = [...steps].reverse().find((step) => step.id && step.action !== "delete")?.id ?? last?.id ?? null;
-  let text;
+  let text: string;
   // The text output does not say when a provisioner finished.
   const settled = provisioners.map((provisioner) => provisioner.status === "started" && status !== "started" ?
-    { ...provisioner, status: status === "errored" ? "errored" : "complete" } : provisioner);
+    { ...provisioner, status: (status === "errored" ? "errored" : "complete") as StepStatus } : provisioner);
   if (status === "pending") text = "Not applied";
   else if (status === "unknown") text = "Outcome not in the log";
   else if (!last) text = "Applied";

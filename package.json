@@ -22,21 +22,31 @@
   },
   "type": "module",
   "exports": {
-    ".": "./src/index.js",
-    "./html": "./src/html.js",
-    "./markdown": "./src/markdown.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./html": {
+      "types": "./dist/html.d.ts",
+      "default": "./dist/html.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "default": "./dist/markdown.js"
+    }
   },
+  "types": "./dist/index.d.ts",
   "bin": {
-    "terraform-diff-viewer": "./src/cli.js"
+    "terraform-diff-viewer": "./dist/cli.js"
   },
   "files": [
-    "src",
     "dist"
   ],
   "scripts": {
-    "build": "esbuild src/browser.js --bundle --minify --platform=browser --outfile=dist/viewer.js",
-    "test": "npm run build && node --test",
-    "demo": "node demo/sample-plan.js && node demo/sample-apply.js && node demo/generate.js",
+    "build": "tsc -p tsconfig.build.json && esbuild src/browser.ts --bundle --minify --platform=browser --outfile=dist/viewer.js",
+    "typecheck": "tsc",
+    "test": "npm run typecheck && npm run build && node --test",
+    "demo": "node demo/sample-plan.ts && node demo/sample-apply.ts && node demo/generate.ts",
     "prepack": "npm run build"
   },
   "dependencies": {
@@ -44,9 +54,13 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "esbuild": "0.28.2",
     "github-markdown-css": "5.9.0",
-    "marked": "18.4.2"
+    "marked": "18.4.2",
+    "typescript": "7.0.2"
   },
   "license": "MIT",
   "engines": {

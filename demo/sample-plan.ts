@@ -4,27 +4,33 @@
 //
 // prior_state and configuration are omitted because the viewer does not use them.
 import { writeFileSync } from "node:fs";
+import type { Change, JsonValue, ResourceChange } from "../src/types.ts";
+
+// A resource or another object of the sample, to copy and edit.
+type Obj = Record<string, JsonValue>;
+type SampleChange = Change & { previous_address?: string; action_reason?: string; deposed?: string };
+type SampleResource = ResourceChange & { provider_name: string; change: Change & { actions: string[] } };
 
 const account = "123456789012";
 const region = "ap-northeast-1";
 const defaultTags = { Env: "prod", ManagedBy: "terraform", Service: "shop" };
-const tagsAll = (tags) => ({ ...defaultTags, ...tags });
-const unknown = (...keys) => Object.fromEntries(keys.map((key) => [key, true]));
-const empty = (value) => JSON.parse(JSON.stringify(value, (_, v) => (v !== null && typeof v === "object" ? v : undefined)));
+const tagsAll = (tags: Record<string, string> = {}) => ({ ...defaultTags, ...tags });
+const unknown = (...keys: string[]) => Object.fromEntries(keys.map((key) => [key, true]));
+const empty = (value: JsonValue): JsonValue => JSON.parse(JSON.stringify(value, (_, v) => (v !== null && typeof v === "object" ? v : undefined)));
 
 // Mirrors a value with {} / [] so that before_sensitive etc. have the usual shape.
-function shape(value, marks = {}) {
-  const mirror = (v) => (Array.isArray(v) ? v.map(mirror) :
+function shape(value: JsonValue, marks: Obj = {}): Obj {
+  const mirror = (v: JsonValue): JsonValue => (Array.isArray(v) ? v.map(mirror) :
     v !== null && typeof v === "object" ? Object.fromEntries(Object.entries(v)
       .filter(([, x]) => x !== null && typeof x === "object").map(([k, x]) => [k, mirror(x)])) : false);
   const result = value == null ? {} : mirror(value);
   return { ...result, ...marks };
 }
 
-function resource(address, { previous_address, action_reason, deposed, ...change }) {
+function resource(address: string, { previous_address, action_reason, deposed, ...change }: SampleChange): SampleResource {
   const match = /^(?:(module\.[^.]+(?:\[[^\]]+\])?)\.)?(?:(data)\.)?([^.]+)\.([^.[]+)(?:\[(.+)\])?$/.exec(address);
-  const [, moduleAddress, data, type, name, rawIndex] = match;
-  const entry = {
+  const [, moduleAddress, data, type, name, rawIndex] = match!;
+  const entry: SampleResource = {
     address,
     ...(previous_address ? { previous_address } : {}),
     ...(moduleAddress ? { module_address: moduleAddress } : {}),
@@ -35,7 +41,7 @@ function resource(address, { previous_address, action_reason, deposed, ...change
     provider_name: "registry.terraform.io/hashicorp/aws",
     ...(deposed ? { deposed } : {}),
     change: {
-      actions: change.actions,
+      actions: change.actions ?? [],
       before: change.before ?? null,
       after: change.after ?? null,
       after_unknown: change.after_unknown ?? {},
@@ -49,7 +55,7 @@ function resource(address, { previous_address, action_reason, deposed, ...change
   return entry;
 }
 
-const same = (before, after = before) => ({ before, after });
+const same = (before: JsonValue, after: JsonValue = before) => ({ before, after });
 
 // --- Existing objects -------------------------------------------------------
 
@@ -187,7 +193,7 @@ const db = {
   vpc_security_group_ids: ["sg-0db1db2db3db4db5d"],
 };
 
-const containerDefinitions = (image, environment, memory) => JSON.stringify([{
+const containerDefinitions = (image: string, environment: { name: string; value: string }[], memory: number) => JSON.stringify([{
   cpu: 0,
   environment,
   essential: true,
@@ -303,7 +309,7 @@ const targetGroup = {
   vpc_id: "vpc-0123456789abcdef0",
 };
 
-const rule = (from, to, cidrs, ipv6, description) => ({
+const rule = (from: number, to: number, cidrs: string[], ipv6: string[], description: string) => ({
   cidr_blocks: cidrs, description, from_port: from, ipv6_cidr_blocks: ipv6,
   prefix_list_ids: [], protocol: "tcp", security_groups: [], self: false, to_port: to,
 });
@@ -331,8 +337,8 @@ const securityGroup = {
   vpc_id: "vpc-0123456789abcdef0",
 };
 
-const policy = (statements) => JSON.stringify({ Version: "2012-10-17", Statement: statements });
-const s3Policy = (actions, resources) => policy([
+const policy = (statements: Obj[]) => JSON.stringify({ Version: "2012-10-17", Statement: statements });
+const s3Policy = (actions: string[], resources: string | string[]) => policy([
   { Action: ["s3:ListBucket"], Effect: "Allow", Resource: "arn:aws:s3:::shop-prod-uploads", Sid: "List" },
   { Action: actions, Effect: "Allow", Resource: resources, Sid: "ReadWrite" },
 ]);
@@ -371,7 +377,7 @@ const lambda = {
   vpc_config: [],
 };
 
-const cfCode = (lines) => `${lines.join("\n")}\n`;
+const cfCode = (lines: string[]) => `${lines.join("\n")}\n`;
 const cfFunction = {
   arn: `arn:aws:cloudfront::${account}:function/shop-rewrite`,
   code: cfCode([
@@ -524,12 +530,12 @@ const bastionComputed = [
   "public_dns", "public_ip", "ipv6_addresses", "outpost_arn", "password_data", "placement_group",
   "secondary_private_ips", "security_groups",
 ];
-const bastionAfter = Object.fromEntries(Object.entries(bastion).filter(([key]) => !bastionComputed.includes(key)));
+const bastionAfter: Obj = Object.fromEntries(Object.entries(bastion).filter(([key]) => !bastionComputed.includes(key)));
 bastionAfter.root_block_device = [Object.fromEntries(
   Object.entries(bastion.root_block_device[0]).filter(([key]) => key !== "volume_id"),
 )];
 
-const taskDefinitionAfter = {
+const taskDefinitionAfter: Obj = {
   ...taskDefinition,
   container_definitions: containerDefinitions(
     `${account}.dkr.ecr.${region}.amazonaws.com/shop-app:v1.42.0`,
@@ -545,19 +551,19 @@ delete taskDefinitionAfter.arn;
 delete taskDefinitionAfter.id;
 delete taskDefinitionAfter.revision;
 
-const ecsServiceAfter = { ...ecsService, desired_count: 3 };
+const ecsServiceAfter: Obj = { ...ecsService, desired_count: 3 };
 delete ecsServiceAfter.task_definition;
 ecsServiceAfter.load_balancer = [{ ...ecsService.load_balancer[0] }];
 delete ecsServiceAfter.load_balancer[0].target_group_arn;
 
-const targetGroupAfter = {
+const targetGroupAfter: Obj = {
   ...targetGroup,
   health_check: [{ ...targetGroup.health_check[0], path: "/healthz", interval: 15 }],
   port: 3000,
 };
 for (const key of ["arn", "arn_suffix", "id", "load_balancer_arns", "name"]) delete targetGroupAfter[key];
 
-const lambdaAfter = {
+const lambdaAfter: Obj = {
   ...lambda,
   environment: [{ variables: { BUCKET: "shop-prod-uploads", LOG_LEVEL: "warn", MAX_WIDTH: "1200" } }],
   memory_size: 1024,
@@ -569,7 +575,7 @@ delete lambdaAfter.source_code_size;
 delete lambdaAfter.qualified_arn;
 delete lambdaAfter.version;
 
-const cfFunctionAfter = {
+const cfFunctionAfter: Obj = {
   ...cfFunction,
   code: cfCode([
     "function handler(event) {",
@@ -606,7 +612,7 @@ const sgAfter = {
   ],
 };
 
-const dbAfter = {
+const dbAfter: Obj = {
   ...db,
   backup_retention_period: 14,
   engine_version: "16.9",
@@ -815,7 +821,7 @@ const resourceChanges = [
   }),
 ];
 
-const plan = {
+const plan: Obj = {
   format_version: "1.2",
   terraform_version: "1.17.3",
   variables: {
@@ -875,8 +881,8 @@ const plan = {
 };
 
 // planned_values mirrors the planned objects, without unknown values.
-const rootResources = [];
-const childModules = new Map();
+const rootResources: Obj[] = [];
+const childModules = new Map<string, Obj[]>();
 for (const rc of resourceChanges) {
   if (!rc.change.after || rc.change.actions.includes("forget")) continue;
   const entry = {
@@ -887,7 +893,7 @@ for (const rc of resourceChanges) {
   };
   if (rc.module_address) {
     if (!childModules.has(rc.module_address)) childModules.set(rc.module_address, []);
-    childModules.get(rc.module_address).push(entry);
+    childModules.get(rc.module_address)!.push(entry);
   } else {
     rootResources.push(entry);
   }
