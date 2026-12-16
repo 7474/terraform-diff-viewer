@@ -4,6 +4,8 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 
 **デモ: <https://7474.github.io/terraform-diff-viewer/>**（plan・apply結果の各出力形式）
 
+**npm: [terraform-diff-viewer](https://www.npmjs.com/package/terraform-diff-viewer)**（`npx terraform-diff-viewer` で実行、`npm install terraform-diff-viewer` で導入）
+
 ## CLI
 
 サポート期間中のNode.js LTS（現在は22・24・26）に対応しています。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
