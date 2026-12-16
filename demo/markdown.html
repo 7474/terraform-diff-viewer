@@ -1706,7 +1706,7 @@ See also the <a href="./markdown-html.html">HTML tables</a> version.</p>
          &quot;i-0d1e2f3a4b5c60702&quot;,
 <span class="pl-md">-      - &quot;i-0c1d2e3f4a5b60729&quot;,</span>
      ]</pre></div>
-<details><summary>Objects changed outside of Terraform (2)</summary><p>Terraform detected these changes while refreshing state. They are not actions of this plan.</p>
+<details><summary>Objects changed outside of Terraform (1)</summary><p>Terraform detected these changes while refreshing state. They are not actions of this plan.</p>
 <div class="highlight highlight-source-diff"><pre>   # aws_db_instance.main has changed
 <span class="pl-mc">!  ~ resource &quot;aws_db_instance&quot; &quot;main&quot; {</span>
 <span class="pl-mc">!      ~ backup_retention_period             = 7 -&gt; 3</span>
@@ -1715,19 +1715,6 @@ See also the <a href="./markdown-html.html">HTML tables</a> version.</p>
              Name = &quot;shop-prod&quot;
          }
          # (41 unchanged attributes hidden)
-     }</pre></div>
-<div class="highlight highlight-source-diff"><pre>   # aws_instance.web has changed
-<span class="pl-mc">!  ~ resource &quot;aws_instance&quot; &quot;web&quot; {</span>
-         id                                   = &quot;i-0a1b2c3d4e5f60718&quot;
-         tags                                 = {
-             Name = &quot;shop-web&quot;
-         }
-<span class="pl-mc">!      ~ tags_all                             = {</span>
-<span class="pl-mi1">+          + PatchGroup = &quot;prod-linux&quot;</span>
-             # (4 unchanged attributes hidden)
-         }
-         # (26 unchanged attributes hidden)
-         # (7 unchanged blocks hidden)
      }</pre></div>
 </details>
 

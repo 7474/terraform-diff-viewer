@@ -109,12 +109,55 @@ function resourceEntry(rc, id) {
   };
 }
 
-function driftEntry(rc, id) {
-  const change = rc.change ?? {};
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+const maskChild = (mask, key) => (isObject(mask) ? mask[key] : mask === true ? true : undefined);
+
+// Keeps the drift only where `paths` (attribute paths from relevant_attributes)
+// lead, as Terraform does when it renders a plan: other attributes are shown
+// as unchanged. A path that ends at an attribute covers everything below it,
+// and so does any path into a list or set, as in Terraform's renderer.
+function relevantPart(before, after, beforeSensitive, afterSensitive, afterUnknown, paths) {
+  if (paths.some((path) => path.length === 0)) return { after, afterSensitive, afterUnknown };
+  if (!paths.length) return { after: before, afterSensitive: beforeSensitive, afterUnknown: false };
+  if (!isObject(before) || !isObject(after)) return { after, afterSensitive, afterUnknown };
+  const result = { after: {}, afterSensitive: isObject(afterSensitive) ? { ...afterSensitive } : afterSensitive,
+    afterUnknown: isObject(afterUnknown) ? { ...afterUnknown } : afterUnknown };
+  const keys = [before, after, afterSensitive, afterUnknown].filter(isObject).flatMap(Object.keys);
+  for (const key of new Set(keys)) {
+    const child = relevantPart(before[key], after[key], maskChild(beforeSensitive, key), maskChild(afterSensitive, key),
+      maskChild(afterUnknown, key), paths.filter((path) => path[0] === key).map((path) => path.slice(1)));
+    if (child.after !== undefined) result.after[key] = child.after;
+    for (const [name, value] of [["afterSensitive", child.afterSensitive], ["afterUnknown", child.afterUnknown]]) {
+      if (isObject(result[name])) {
+        if (value === undefined) delete result[name][key];
+        else result[name][key] = value;
+      } else if (result[name] !== true && value) {
+        result[name] = { [key]: value };
+      }
+    }
+  }
+  return result;
+}
+
+function relevantChange(change, paths) {
+  const part = relevantPart(change.before, change.after, change.before_sensitive, change.after_sensitive,
+    change.after_unknown, paths);
+  return { ...change, after: part.after, after_sensitive: part.afterSensitive, after_unknown: part.afterUnknown };
+}
+
+function driftEntry(rc, id, relevant) {
+  let change = rc.change ?? {};
   const actions = Array.isArray(change.actions) ? change.actions : [];
   if (!actions.length || actions.every((action) => action === "no-op")) return null;
+  if (relevant) {
+    const paths = relevant.filter((attr) => isObject(attr) && (!attr.resource || attr.resource === rc.address))
+      .map((attr) => (Array.isArray(attr.attribute) ? attr.attribute : []));
+    if (!paths.length) return null;
+    change = relevantChange(change, paths);
+  }
   const deleted = actions.includes("delete");
   const diff = diffChange(null, change);
+  if (relevant && !changedLeafCount(diff)) return null;
   return {
     id,
     address: rc.address ?? "(unknown resource)",
@@ -130,6 +173,17 @@ function driftEntry(rc, id) {
     changedKeys: changedKeys(diff),
     diff,
   };
+}
+
+// The attributes that the planned changes depend on, or null to show all of
+// the drift. Plans before format 1.1 (Terraform 1.2) do not record them, and a
+// refresh-only plan, which has no resource changes, shows all of its drift.
+// Terraform leaves relevant_attributes out when it is empty.
+function relevantAttributes(plan) {
+  if (!Array.isArray(plan.resource_changes) || !plan.resource_changes.length) return null;
+  if (Array.isArray(plan.relevant_attributes)) return plan.relevant_attributes;
+  const [major, minor] = String(plan.format_version ?? "").split(".").map(Number);
+  return major > 1 || (major === 1 && minor >= 1) ? [] : null;
 }
 
 // Accepts a parsed `terraform show -json` plan, its JSON text, or the
@@ -161,8 +215,12 @@ export function preparePlan(input) {
     outputs.push({ name, action, diff: diffChange(name, change) });
   }
 
-  const drift = (Array.isArray(plan.resource_drift) ? plan.resource_drift : [])
-    .map((rc, index) => driftEntry(rc, `d${index}`))
+  const relevant = relevantAttributes(plan);
+  // Like `terraform plan`, a plan with nothing to do does not list drift,
+  // unless it is a refresh-only plan.
+  const hasChanges = resources.some((entry) => entry.action !== "import") || outputs.length > 0;
+  const drift = relevant && !hasChanges ? [] : (Array.isArray(plan.resource_drift) ? plan.resource_drift : [])
+    .map((rc, index) => driftEntry(rc, `d${index}`, relevant))
     .filter(Boolean);
 
   return {

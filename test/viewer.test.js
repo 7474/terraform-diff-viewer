@@ -194,6 +194,71 @@ test("HTML-table Markdown lists changed values by path", () => {
   assert.doesNotMatch(markdown, /style=|class=/);
 });
 
+test("shows only the drift that the plan depends on, like terraform plan", () => {
+  const role = {
+    address: "aws_iam_role.example",
+    mode: "managed",
+    type: "aws_iam_role",
+    name: "example",
+    change: {
+      actions: ["update"],
+      before: { id: "example", managed_policy_arns: [], tags: null, tags_all: { System: "rev" }, max_session_duration: 3600 },
+      after: { id: "example", managed_policy_arns: ["arn:aws:iam::aws:policy/AdministratorAccess"], tags: {},
+        tags_all: { System: "rev", Owner: "x" }, max_session_duration: 7200 },
+      after_unknown: {},
+      before_sensitive: { managed_policy_arns: [], tags_all: {} },
+      after_sensitive: { managed_policy_arns: [false], tags: {}, tags_all: {} },
+    },
+  };
+  const plan = (extra) => ({
+    format_version: "1.2",
+    resource_changes: [resource("terraform_data.changed", ["update"], { before: { input: "a" }, after: { input: "b" } })],
+    resource_drift: [role],
+    ...extra,
+  });
+  const drift = (extra) => preparePlan(plan(extra)).drift;
+  const lines = (entry) => resourceLines(entry).map(lineText).join("\n");
+
+  // The plan of issue #14: no attribute of the drifted resource is relevant.
+  assert.deepEqual(drift({ relevant_attributes: [] }), []);
+  assert.deepEqual(drift({}), []);
+  assert.doesNotMatch(renderMarkdown(plan({ relevant_attributes: [] })), /changed outside of Terraform/);
+  assert.deepEqual(drift({ relevant_attributes: [{ resource: "aws_iam_role.other", attribute: ["arn"] }] }), []);
+  // A relevant attribute that did not change hides the resource too.
+  assert.deepEqual(drift({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["id"] }] }), []);
+
+  const [entry] = drift({ relevant_attributes: [
+    { resource: "aws_iam_role.example", attribute: ["max_session_duration"] },
+    { resource: "aws_iam_role.example", attribute: ["tags_all", "Owner"] },
+  ] });
+  assert.equal(entry.changed, 2);
+  assert.deepEqual(entry.changedKeys.map(({ key }) => key), ["max_session_duration", "tags_all"]);
+  assert.match(lines(entry), /~ max_session_duration = 3600 -> 7200/);
+  assert.match(lines(entry), /\+ Owner\s+= "x"/);
+  assert.doesNotMatch(lines(entry), /AdministratorAccess/);
+
+  // Malformed entries are ignored, and masks of irrelevant attributes follow the before values.
+  const [masked] = preparePlan(plan({
+    resource_drift: [{ ...role, change: { ...role.change, after_unknown: { stray: true } } }],
+    relevant_attributes: [null, { resource: "aws_iam_role.example", attribute: ["max_session_duration"] }],
+  })).drift;
+  assert.equal(masked.changed, 1);
+  assert.doesNotMatch(lines(masked), /stray|known after apply/);
+
+  // A path that ends at an attribute covers everything below it.
+  assert.equal(drift({ relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["managed_policy_arns"] }] })[0].changed, 1);
+
+  // Plans before JSON format 1.1 (Terraform 1.2) do not record relevant attributes.
+  assert.equal(drift({ format_version: "1.0" })[0].changed, 4);
+  // A refresh-only plan has no resource changes and shows all of the drift.
+  assert.equal(drift({ resource_changes: [], relevant_attributes: [] })[0].changed, 4);
+  // A plan with nothing to do does not list drift.
+  assert.deepEqual(drift({
+    resource_changes: [resource("terraform_data.same", ["no-op"])],
+    relevant_attributes: [{ resource: "aws_iam_role.example", attribute: ["max_session_duration"] }],
+  }), []);
+});
+
 test("collapses resources by default and lists changed attributes", () => {
   const html = renderStaticHtml(samplePlan);
   assert.doesNotMatch(html, /<details class="tfdv-res[^"]*"[^>]*open/);
