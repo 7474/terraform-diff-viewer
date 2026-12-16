@@ -8,9 +8,17 @@
 # paths filters, the Terraform version and the cloud credentials steps.
 #
 # Repository settings this example expects:
-# - An environment named "production" with required reviewers
-#   (Settings > Environments). The apply job waits for their approval.
-# - Credentials for your cloud. The example uses AWS with OIDC; replace it.
+# - An environment named "production" (Settings > Environments) with
+#   - required reviewers: the apply job waits for their approval, and
+#   - deployment branches limited to "main": a pull request cannot run a job
+#     in this environment, even if it edits this workflow.
+# - Two cloud roles, assumed with OIDC (the example uses AWS):
+#   - terraform-plan: read-only (plus the state lock), trusted for pull
+#     requests and main, e.g. sub "repo:OWNER/REPO:pull_request" and
+#     "repo:OWNER/REPO:ref:refs/heads/main".
+#   - terraform-apply: can change resources, trusted only for the
+#     environment, sub "repo:OWNER/REPO:environment:production".
+#   See the README for the trust policies.
 
 name: Terraform
 
@@ -27,7 +35,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # OIDC for cloud credentials
 
 env:
   TF_DIR: infra
@@ -48,6 +55,9 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC for the read-only plan role
     defaults:
       run:
         working-directory: ${{ env.TF_DIR }}
@@ -63,8 +73,8 @@ jobs:
           terraform_version: 1.17.3
           # Keep Terraform's own output, so that redirects get plain JSON.
           terraform_wrapper: false
-      # Replace with your cloud's credentials. Pull requests from forks get
-      # no OIDC token or secrets, so their plans fail here.
+      # Read-only role: pull requests must never get a role that can write.
+      # Pull requests from forks get no OIDC token, so their plans fail here.
       - uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           role-to-assume: arn:aws:iam::123456789012:role/terraform-plan
@@ -110,8 +120,12 @@ jobs:
     needs: plan
     if: github.event_name == 'push' && needs.plan.outputs.changes == 'true'
     runs-on: ubuntu-latest
-    # Required reviewers of this environment approve the apply.
+    # Required reviewers of this environment approve the apply. Only jobs in
+    # this environment get the OIDC subject that the apply role trusts.
     environment: production
+    permissions:
+      contents: read
+      id-token: write # OIDC for the apply role
     defaults:
       run:
         working-directory: ${{ env.TF_DIR }}

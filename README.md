@@ -94,13 +94,55 @@ flowchart LR
   - apply結果は失敗しても表示し、`apply.html` を添付する
   - 変更がなければ（`-detailed-exitcode` が0）applyジョブは動かない
 - 使う前に設定するもの
-  - リポジトリ設定の **Environments** に `production` を作り、Required reviewers を設定する（必要なら Prevent self-review も）
-  - クラウドの認証ステップ（例はAWSのOIDC）、`TF_DIR` と `paths`、Terraformのバージョン
+  - リポジトリ設定の **Environments** に `production` を作る
+    - Required reviewers を設定する（必要なら Prevent self-review も）
+    - Deployment branches and tags を Selected branches の `main` に限定する
+  - クラウドのロール2つ（下記）、`TF_DIR` と `paths`、Terraformのバージョン
+
 - 注意
   - プランファイルとJSONプランには機密値が平文で含まれ、アーティファクトはリポジトリを読める人なら誰でもダウンロードできる。例では保持期間を1日にしている
   - ジョブサマリは1ステップあたり1MiBまで（[Workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)）。超えるとサマリは表示されないが、HTMLのアーティファクトは残る
   - フォークからのPull RequestにはOIDCトークンやシークレットが渡らないため、planは失敗する
   - `hashicorp/setup-terraform` は `terraform_wrapper: false` にして、Terraformの出力をそのままファイルに書く
+
+### planとapplyのロールの分離
+
+Pull Requestのジョブが書き込み権限のあるロールを引き受けられないよう、ロールを分け、クラウド側の信頼ポリシーをOIDCトークンの `sub` で絞ります（[OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc)、[Configuring OpenID Connect in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)）。
+
+| ロール | 権限 | 引き受けられるジョブ | 信頼ポリシーの `sub` |
+|---|---|---|---|
+| `terraform-plan` | 読み取りとstateのロック | PRのplan、mainのplan | `repo:OWNER/REPO:pull_request`、`repo:OWNER/REPO:ref:refs/heads/main` |
+| `terraform-apply` | リソースの変更 | `production` 環境のジョブのみ | `repo:OWNER/REPO:environment:production` |
+
+- `environment` を指定したジョブの `sub` は、イベントやブランチによらず `environment:NAME` の形になる
+  - そのため信頼ポリシーだけでは、PRがワークフローを書き換えて `environment: production` を指定するのを防げない
+  - 環境の Deployment branches を `main` に限ると、PR（`GITHUB_REF` が `refs/pull/N/merge`）は環境のジョブを実行できない
+- `id-token: write` は認証するジョブにだけ付け、ワークフロー全体は `contents: read` にする
+- planロールにもstateのロック（S3のロックファイルやDynamoDBのテーブル）への書き込みが要る。PRのplanを `-lock=false` で実行してロック権限も外す方法もあるが、apply中のstateを読む可能性がある
+- 2026年7月15日以降に作られたリポジトリは、`sub` が `repo:OWNER@OWNER-ID/REPO@REPO-ID:...` の形になる（変更できないIDを含む形式）。信頼ポリシーはGitHubのドキュメントで確認した形式に合わせる
+
+AWSの信頼ポリシーの例（`terraform-apply`）:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Federated": "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com" },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": "repo:OWNER/REPO:environment:production"
+        }
+      }
+    }
+  ]
+}
+```
+
+`terraform-plan` は `sub` を `["repo:OWNER/REPO:pull_request", "repo:OWNER/REPO:ref:refs/heads/main"]` の配列にします。`StringLike` で `repo:OWNER/REPO:*` のように広く許可すると、PRからも引き受けられてしまいます。
 
 ## 表示内容
 
