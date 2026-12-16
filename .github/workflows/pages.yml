@@ -7,18 +7,20 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # The artifact is uploaded in its own job: deploy-pages run right after the
+  # upload in the same job sometimes finds no artifact
+  # (https://github.com/actions/deploy-pages/issues/451).
+  build:
+    permissions:
+      contents: read
+      # configure-pages reads the Pages settings of the repository.
+      pages: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -33,5 +35,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v5.0.0
         with:
           path: demo
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v5.0.1
