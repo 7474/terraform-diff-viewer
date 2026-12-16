@@ -1,0 +1,157 @@
+# Example: review Terraform changes with terraform-diff-viewer in GitHub Actions.
+#
+# - Pull request:      plan, show it in the job summary, attach the plan as HTML.
+# - Push to main:      plan under a lock, wait for approval, apply that plan,
+#                      show the apply result in the job summary and as HTML.
+#
+# Copy this file to .github/workflows/terraform.yml and adjust TF_DIR and the
+# paths filters, the Terraform version and the cloud credentials steps.
+#
+# Repository settings this example expects:
+# - An environment named "production" with required reviewers
+#   (Settings > Environments). The apply job waits for their approval.
+# - Credentials for your cloud. The example uses AWS with OIDC; replace it.
+
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - infra/**
+      - .github/workflows/terraform.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/**
+      - .github/workflows/terraform.yml
+
+permissions:
+  contents: read
+  id-token: write # OIDC for cloud credentials
+
+env:
+  TF_DIR: infra
+  TF_IN_AUTOMATION: "true"
+  # Pin the viewer to a minor version.
+  VIEWER: terraform-diff-viewer@0.1
+
+# The lock. On main, plan -> approval -> apply runs one at a time: a later
+# merge waits until the earlier run has applied (or failed or been rejected).
+# GitHub keeps at most one pending run per group, so when several merges
+# queue up, only the newest one runs; it plans from the newest main and so
+# includes the changes of the skipped ones.
+# Pull requests have a group each, and a new push cancels the older plan.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'terraform-main' || format('terraform-pr-{0}', github.event.pull_request.number) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          # Keep Terraform's own output, so that redirects get plain JSON.
+          terraform_wrapper: false
+      # Replace with your cloud's credentials. Pull requests from forks get
+      # no OIDC token or secrets, so their plans fail here.
+      - uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/terraform-plan
+          aws-region: ap-northeast-1
+
+      - run: terraform init -input=false
+
+      - id: plan
+        run: |
+          set +e
+          terraform plan -input=false -lock-timeout=5m -detailed-exitcode -out=tfplan
+          code=$?
+          set -e
+          # 0: no changes, 1: error, 2: changes
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          terraform show -json tfplan > plan.json
+
+      - name: Show the plan
+        run: |
+          npx -y "$VIEWER" --format markdown plan.json >> "$GITHUB_STEP_SUMMARY"
+          npx -y "$VIEWER" --format interactive -o plan.html plan.json
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plan-html
+          path: ${{ env.TF_DIR }}/plan.html
+          retention-days: 14
+
+      # The apply job applies exactly this plan. Plan files and the JSON plan
+      # can contain secrets in clear text, and anyone who can read the
+      # repository can download artifacts: keep them for one day only.
+      - if: github.event_name == 'push' && steps.plan.outputs.changes == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tfplan
+          path: |
+            ${{ env.TF_DIR }}/tfplan
+            ${{ env.TF_DIR }}/plan.json
+          retention-days: 1
+
+  apply:
+    needs: plan
+    if: github.event_name == 'push' && needs.plan.outputs.changes == 'true'
+    runs-on: ubuntu-latest
+    # Required reviewers of this environment approve the apply.
+    environment: production
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIR }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/terraform-apply
+          aws-region: ap-northeast-1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: tfplan
+          path: ${{ env.TF_DIR }}
+
+      - run: terraform init -input=false
+
+      # Terraform refuses a saved plan whose state has changed since planning
+      # ("Saved plan is stale"), so an approval never applies outdated changes.
+      - name: Apply
+        run: |
+          set -o pipefail
+          terraform apply -input=false -lock-timeout=5m -json tfplan | tee apply.jsonl
+
+      # Runs also when the apply failed, to show what failed and what was applied.
+      - name: Show the apply result
+        if: ${{ !cancelled() && hashFiles(format('{0}/apply.jsonl', env.TF_DIR)) != '' }}
+        run: |
+          npx -y "$VIEWER" --plan plan.json --format markdown apply.jsonl >> "$GITHUB_STEP_SUMMARY"
+          npx -y "$VIEWER" --plan plan.json --format interactive -o apply.html apply.jsonl
+
+      - if: ${{ !cancelled() && hashFiles(format('{0}/apply.html', env.TF_DIR)) != '' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: apply-html
+          path: ${{ env.TF_DIR }}/apply.html
+          retention-days: 90

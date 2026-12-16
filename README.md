@@ -69,6 +69,39 @@ npx terraform-diff-viewer --plan plan.json -o apply.html apply.jsonl
   - 保存済みプランを適用したテキスト出力だけの場合、開始されなかったリソースは表示できません
 - `moved` やインポートなど状態だけを変える操作はログに進捗が出ないため、applyが成功した場合のみ「Applied」とします
 
+## GitHub Actionsでの利用例
+
+[examples/github-actions/terraform.yml](examples/github-actions/terraform.yml) は、Pull Requestでplanし、mainへのマージ後に承認を経てapplyするワークフローの例です。plan・apply結果をジョブサマリにMarkdownで埋め込み、単一HTMLをアーティファクトとして添付します。
+
+```mermaid
+flowchart LR
+  PR[Pull Request] --> P1[plan]
+  P1 --> S1[サマリ: plan<br>アーティファクト: plan.html]
+  M[mainへのマージ] --> L{{ロック<br>concurrency: terraform-main}}
+  L --> P2[plan] --> A{{承認<br>environment: production}}
+  A --> AP[保存したplanをapply]
+  AP --> S2[サマリ: apply結果<br>アーティファクト: apply.html]
+```
+
+- Pull Request
+  - `terraform plan` の結果をジョブサマリに表示し、`plan.html` を添付する
+  - 同じPRへの新しいpushで古いplanはキャンセルする
+- mainへのマージ
+  - ロック: `concurrency` でplanからapplyまでを1本ずつ実行する。後のマージは前の実行の完了（apply・失敗・却下）を待つ
+    - GitHubは同じグループで待機中の実行を1つしか持たない（[Deploying with GitHub Actions](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)）。マージが重なると最新のものだけが残るが、最新のmainからplanするため飛ばされた変更も含まれる
+  - 承認: applyジョブは `production` 環境で動き、必須レビュアーの承認を待つ（[Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)）。30日承認されないと失敗する
+  - applyはplanジョブで保存したプランファイルをそのまま適用する。plan後にstateが変わっていればTerraformが拒否する
+  - apply結果は失敗しても表示し、`apply.html` を添付する
+  - 変更がなければ（`-detailed-exitcode` が0）applyジョブは動かない
+- 使う前に設定するもの
+  - リポジトリ設定の **Environments** に `production` を作り、Required reviewers を設定する（必要なら Prevent self-review も）
+  - クラウドの認証ステップ（例はAWSのOIDC）、`TF_DIR` と `paths`、Terraformのバージョン
+- 注意
+  - プランファイルとJSONプランには機密値が平文で含まれ、アーティファクトはリポジトリを読める人なら誰でもダウンロードできる。例では保持期間を1日にしている
+  - ジョブサマリは1ステップあたり1MiBまで（[Workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)）。超えるとサマリは表示されないが、HTMLのアーティファクトは残る
+  - フォークからのPull RequestにはOIDCトークンやシークレットが渡らないため、planは失敗する
+  - `hashicorp/setup-terraform` は `terraform_wrapper: false` にして、Terraformの出力をそのままファイルに書く
+
 ## 表示内容
 
 差分は `terraform plan` のテキスト出力と同じ記法で、属性単位に表示します。
