@@ -47,7 +47,8 @@
     "typecheck": "tsc",
     "test": "npm run typecheck && npm run build && node --test",
     "demo": "node demo/sample-plan.ts && node demo/sample-apply.ts && node demo/generate.ts",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "demo:gif": "node demo/record-gif.ts"
   },
   "dependencies": {
     "react": "19.3.1",

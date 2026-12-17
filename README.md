@@ -6,6 +6,10 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 
 **npm: [terraform-diff-viewer](https://www.npmjs.com/package/terraform-diff-viewer)**（`npx terraform-diff-viewer` で実行、`npm install terraform-diff-viewer` で導入）
 
+![単一HTML（interactive）の操作: 操作別フィルタ、アドレス検索、リソースの展開、全属性の表示、一括展開](demo/demo.gif)
+
+[単一HTMLのデモ](https://7474.github.io/terraform-diff-viewer/interactive.html)での操作です。
+
 ## CLI
 
 サポート期間中のNode.js LTS（現在は22・24・26）に対応しています。[npm](https://www.npmjs.com/package/terraform-diff-viewer)から `npx` でインストールせずに実行できます。
@@ -357,6 +361,7 @@ npm run demo
 - `npm run typecheck` — 型検査（`tsc`）
 - `npm test` — 型検査、ビルド、テスト
 - `npm run demo` — デモの再生成
+- `npm run demo:gif` — READMEのGIFアニメ（`demo/demo.gif`）の再生成。[Playwright](https://playwright.dev/docs/intro)（Chromium）とffmpegが別途必要
 
 GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします。初回はリポジトリ設定の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にしてください。
 
