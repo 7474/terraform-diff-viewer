@@ -23,7 +23,7 @@ terraform show -json tfplan | npx terraform-diff-viewer --format static -o plan-
 terraform plan -no-color | npx terraform-diff-viewer --format markdown -o plan.md
 ```
 
-プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。ソースから利用する場合は `npm ci && npm run build` の後、`npx terraform-diff-viewer` の代わりに `node dist/cli.js` を使います。
+プロジェクトに追加する場合は `npm install --save-dev terraform-diff-viewer` です。
 
 `npx` は実行のたびにその時点の版を取得します。CIなど認証情報のある環境では、lockfileで版を固定してください（[ビューワを認証情報から切り離す](#ビューワを認証情報から切り離す)）。
 
@@ -342,28 +342,9 @@ TypeScriptの型定義を同梱しています。`Plan`（`terraform show -json`
 - [静的HTML断片](demo/static.html) — 他のHTMLへの埋め込み向け出力
 - [Reactコンポーネントの表示例](demo/react.html) — Reactのサーバーレンダリング出力
 - [Reactでの利用例](demo/react-example.jsx)
-- [入力サンプルプラン](demo/terraform-plan.json) — [demo/sample-plan.ts](demo/sample-plan.ts) で生成。ビューワが使わない `prior_state` と `configuration` は省略しています
+- [入力サンプルプラン](demo/terraform-plan.json) — ビューワが使わない `prior_state` と `configuration` は省略しています
 - [apply結果の単一HTML](demo/apply.html)と[Markdown](demo/apply.md) — サンプルプランの適用中にS3バケット作成が失敗した例
-- [入力サンプルapplyログ](demo/terraform-apply.jsonl) — `terraform apply -json` 形式。[demo/sample-apply.ts](demo/sample-apply.ts) で生成
-
-デモを再生成するには、リポジトリのルートで次を実行します。
-
-```sh
-npm ci
-npm run build
-npm run demo
-```
-
-## 開発
-
-ソースはTypeScriptで、`npm run build` で `dist/` にJavaScriptと型定義を出力します。テストとデモのスクリプトは、Node.jsの型除去（[Type stripping](https://nodejs.org/api/typescript.html#type-stripping)）で `.ts` をそのまま実行するため、Node.js 22.18以降が必要です。
-
-- `npm run typecheck` — 型検査（`tsc`）
-- `npm test` — 型検査、ビルド、テスト
-- `npm run demo` — デモの再生成
-- `npm run demo:gif` — READMEのGIFアニメ（`demo/demo.gif`）の再生成。[Playwright](https://playwright.dev/docs/intro)（Chromium）とffmpegが別途必要
-
-GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします。初回はリポジトリ設定の **Settings → Pages → Build and deployment → Source** を **GitHub Actions** にしてください。
+- [入力サンプルapplyログ](demo/terraform-apply.jsonl) — `terraform apply -json` 形式
 
 ## 集計と機密情報
 
@@ -371,15 +352,8 @@ GitHub Pagesは `main` へのpush時に `demo/` を自動デプロイします�
 
 Terraformの `before_sensitive` / `after_sensitive` でマークされた値は、生成HTMLや表示に含めず `(sensitive value)` と表示します。`after_unknown` の値は `(known after apply)` と表示します。ただしTerraformが機密とマークしない値はそのまま表示されるため、HTMLを共有する前に必ず内容を確認してください。JSONプランやプランファイル自体にも機密情報が含まれる可能性があります。
 
-## リリース
+## ライセンス
 
-`v<package.jsonのversion>` のタグでGitHubのリリースを公開すると、[.github/workflows/publish.yml](.github/workflows/publish.yml) がテストの後にnpmへ公開します。npmへの認証は[trusted publishing](https://docs.npmjs.com/trusted-publishers)（OIDC）で、npmのトークンは保存しません。この方法で公開した版にはprovenance（どのワークフローでビルドしたかの証明）が自動で付きます。
+[MIT License](LICENSE)
 
-- リリース手順
-  - `npm version <major|minor|patch>` でversionを上げてpushする
-  - そのタグ（例: `v1.0.1`）でGitHubのリリースを作成・公開する
-- 初回の設定
-  - trusted publishingはnpmに存在するパッケージにしか設定できないため、最初の版はメンテナが手元で公開する（`npm login` の後に `npm publish`）。この版にはprovenanceが付かない
-  - npmjs.comのパッケージ設定の **Trusted Publisher** でGitHub Actionsを選び、Organization or user `7474`、Repository `terraform-diff-viewer`、Workflow filename `publish.yml`、Environment `npm` を登録する
-  - 公開はGitHub Actionsの `npm` 環境で動くため、リポジトリ設定の **Environments** で承認者などの保護ルールを付けられる
-
+開発やリリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
