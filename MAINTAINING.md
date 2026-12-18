@@ -1,6 +1,6 @@
-# 開発とリリース
+# 開発と運用
 
-terraform-diff-viewer の開発者・メンテナ向けの情報です。使い方は [README.md](README.md) を参照してください。
+このリポジトリの開発・リリース・運用の手順です。使い方は [README.md](README.md) を参照してください。
 
 ## 開発
 

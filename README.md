@@ -356,4 +356,4 @@ Terraformの `before_sensitive` / `after_sensitive` でマークされた値は�
 
 [MIT License](LICENSE)
 
-開発やリリースの手順は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
+開発・リリース・運用の手順は [MAINTAINING.md](MAINTAINING.md) にあります。
