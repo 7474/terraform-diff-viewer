@@ -4,6 +4,8 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 
 **デモ: <https://7474.github.io/terraform-diff-viewer/>**（plan・apply結果の各出力形式）
 
+[ブラウザーで自分のplan・apply結果を表示](https://7474.github.io/terraform-diff-viewer/playground.html)できます。JSONプラン、planのテキスト、applyのJSONログまたはテキストを貼り付けるかファイルを選択してください。apply結果には、属性の差分を表示するために対応するプランも指定できます。データはブラウザー内で処理され、アップロードされません。Terraformが機密とマークしない値はそのまま表示されるため、画面や入力データの取り扱いには注意してください。
+
 **npm: [terraform-diff-viewer](https://www.npmjs.com/package/terraform-diff-viewer)**（`npx terraform-diff-viewer` で実行、`npm install terraform-diff-viewer` で導入）
 
 ![単一HTML（interactive）の操作: 操作別フィルタ、アドレス検索、リソースの展開、全属性の表示、一括展開](demo/demo.gif)

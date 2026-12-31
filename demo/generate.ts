@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Marked } from "marked";
+import { buildSync } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { renderInteractiveHtml, renderMarkdown, renderMarkdownHtml, renderStaticHtml } from "../src/html.ts";
@@ -9,6 +10,8 @@ import { TerraformDiffViewer } from "../src/index.ts";
 const plan = JSON.parse(readFileSync(new URL("./terraform-plan.json", import.meta.url), "utf8"));
 const write = (name: string, content: string) => writeFileSync(new URL(`./${name}`, import.meta.url), content);
 const pageStyle = "body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5rem 1rem 3rem}@media (prefers-color-scheme:dark){body{background:#0d1117}}";
+
+buildSync({ entryPoints: ["demo/playground.ts"], bundle: true, minify: true, platform: "browser", outfile: "demo/playground.js" });
 
 write("static.html", renderStaticHtml(plan));
 write("interactive.html", renderInteractiveHtml(plan));
