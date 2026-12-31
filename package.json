@@ -61,7 +61,7 @@
     "esbuild": "0.28.2",
     "github-markdown-css": "5.9.0",
     "marked": "18.4.2",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   },
   "license": "MIT",
   "engines": {
