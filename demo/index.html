@@ -6,6 +6,10 @@
   <title>Terraform Diff Viewer — Demos</title>
   <style>
     body { font: 1rem/1.6 system-ui, sans-serif; max-width: 80rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #24292f; }
+    .page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+    .page-header h1 { margin: 0; }
+    .page-header label { display: inline-flex; align-items: center; gap: .5rem; }
+    .page-header select { font: inherit; }
     ul[aria-labelledby=samples] li { margin: .8rem 0; }
     #form label { display: block; font-weight: 600; margin-top: 1rem; }
     textarea { box-sizing: border-box; display: block; width: 100%; min-height: 12rem; font: .9rem/1.4 monospace; }
@@ -19,12 +23,31 @@
       textarea { background: #161b22; color: #e6edf3; }
       #error { color: #ffaba8; }
     }
+    :root[data-theme=light] { color-scheme: light; }
+    :root[data-theme=light] body { background: #fff; color: #24292f; }
+    :root[data-theme=light] a { color: #0969da; }
+    :root[data-theme=light] textarea { background: #fff; color: #24292f; }
+    :root[data-theme=light] #error { color: #b42318; }
+    :root[data-theme=dark] { color-scheme: dark; }
+    :root[data-theme=dark] body { background: #0d1117; color: #e6edf3; }
+    :root[data-theme=dark] a { color: #79c0ff; }
+    :root[data-theme=dark] textarea { background: #161b22; color: #e6edf3; }
+    :root[data-theme=dark] #error { color: #ffaba8; }
   </style>
   <script src="./playground.js" defer></script>
 </head>
 <body>
   <main>
-    <h1>Terraform Diff Viewer</h1>
+    <header class="page-header">
+      <h1>Terraform Diff Viewer</h1>
+      <label for="theme">表示テーマ
+        <select id="theme">
+          <option value="system">システム設定</option>
+          <option value="light">ライト</option>
+          <option value="dark">ダーク</option>
+        </select>
+      </label>
+    </header>
     <p>Terraformの差分をブラウザーで確認できます。ソースコードと使い方は <a href="https://github.com/7474/terraform-diff-viewer">GitHubのリポジトリ</a> を参照してください。パッケージは <a href="https://www.npmjs.com/package/terraform-diff-viewer">npm</a> で公開しています（<code>npx terraform-diff-viewer</code>）。</p>
     <h2>自分のplan・apply結果を表示する</h2>
     <p>planのJSON・テキスト、またはapplyのJSONログ・テキストを貼り付けるか、ファイルを選択してください。データはブラウザー内で処理され、送信されません。</p>
