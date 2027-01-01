@@ -159,6 +159,28 @@ test("escapes untrusted addresses and values in all formats", () => {
   assert.match(markdown, /<code>&lt;\/script&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;<\/code> will be created/);
 });
 
+test("supports system and forced themes in HTML renderers and the CLI", () => {
+  const plan = { resource_changes: [] };
+  const system = renderInteractiveHtml(plan);
+  assert.match(system, /data-initial-theme="system"/);
+  assert.doesNotMatch(system, /<section class="tfdv" data-theme=/);
+  assert.match(system, /aria-label="Theme"/);
+
+  for (const theme of ["light", "dark"] as const) {
+    assert.match(renderStaticHtml(plan, { theme }), new RegExp(`data-theme="${theme}"`));
+    assert.match(renderInteractiveHtml(plan, { theme }), new RegExp(`data-initial-theme="${theme}"`));
+  }
+
+  const output = execFileSync(process.execPath, ["src/cli.ts", "--format", "static", "--theme", "dark"], {
+    input: JSON.stringify(plan), encoding: "utf8",
+  });
+  assert.match(output, /data-theme="dark"/);
+  assert.throws(() => execFileSync(process.execPath, ["src/cli.ts", "--format", "markdown", "--theme", "dark"], {
+    input: JSON.stringify(plan), encoding: "utf8", stdio: "pipe",
+  }), (error: unknown) =>
+    error instanceof Error && "stderr" in error && String(error.stderr).includes("--theme is only supported"));
+});
+
 test("Markdown output uses diff blocks that GitHub highlights", () => {
   const markdown = renderMarkdown(samplePlan);
   assert.match(markdown, /\*\*Plan: 1 to import, 8 to add, 7 to change, 6 to destroy, 1 to forget\.\*\*/);

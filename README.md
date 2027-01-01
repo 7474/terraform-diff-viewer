@@ -19,6 +19,7 @@ Terraformのplanとapply結果を、集計からリソースごとの変更前�
 ```sh
 terraform plan -out=tfplan
 terraform show -json tfplan | npx terraform-diff-viewer --format interactive -o plan.html
+terraform show -json tfplan | npx terraform-diff-viewer --format interactive --theme dark -o plan-dark.html
 terraform show -json tfplan | npx terraform-diff-viewer --format markdown -o plan.md
 terraform show -json tfplan | npx terraform-diff-viewer --format markdown-html -o plan.md
 terraform show -json tfplan | npx terraform-diff-viewer --format static -o plan-fragment.html
@@ -35,6 +36,8 @@ terraform plan -no-color | npx terraform-diff-viewer --format markdown -o plan.m
 | `markdown` | Pull RequestのコメントなどGitHub Flavored Markdown向け。リソースごとの `<details>` と `diff` コードブロック |
 | `markdown-html` | `markdown` と同じ用途で、差分を `diff` コードブロックではなくHTMLの表（属性のパス、変更前、変更後）で示す。GitHubがMarkdown中で許可するHTML要素だけを使う |
 | `static` | 他のHTMLに埋め込むためのHTML断片（`<style>` を含み、スクリプトは含まない） |
+
+HTMLの既定テーマは端末の配色設定です。`--theme light` または `--theme dark` で固定できます（`system` を指定すると端末設定に戻ります）。interactive形式では、出力後も「Theme」から切り替えられます。Markdown形式の配色は表示先の設定に従います。
 
 標準入力の代わりにファイルを末尾に指定できます。JSONかテキストかは内容から判定します。
 

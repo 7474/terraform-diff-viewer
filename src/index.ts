@@ -4,7 +4,7 @@ import { outputLines, resourceBodyLines } from "./lines.ts";
 import { viewerCss } from "./styles.ts";
 import type {
   ApplyInfo, ApplyOutput, ChangedKey, Diagnostic as DiagnosticData, Line, Operation, Plan, PreparedData, ResourceEntry,
-  ResourceResult, ResultStatus,
+  ResourceResult, ResultStatus, ViewerTheme,
 } from "./types.ts";
 
 export type * from "./types.ts";
@@ -197,13 +197,15 @@ function matches(entry: ResourceEntry, query: string): boolean {
 export interface ViewerContentProps {
   data: PreparedData;
   interactive?: boolean;
+  theme?: ViewerTheme;
 }
 
-export function ViewerContent({ data, interactive = false }: ViewerContentProps) {
+export function ViewerContent({ data, interactive = false, theme: initialTheme = "system" }: ViewerContentProps) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
   const [showUnchanged, setShowUnchanged] = useState(false);
   const [expansion, setExpansion] = useState<{ epoch: number; open: boolean | null }>({ epoch: 0, open: null });
+  const [theme, setTheme] = useState<ViewerTheme>(initialTheme);
 
   const apply = data.apply;
   const groupsOf = (entry: ResourceEntry): string[] => apply ? [entry.result!.status] : entry.kinds;
@@ -225,7 +227,7 @@ export function ViewerContent({ data, interactive = false }: ViewerContentProps)
     `${data.resources.length} resource${data.resources.length === 1 ? "" : "s"} ${apply ? "in the apply" : "with changes"}`,
   ].filter(Boolean).join(" · ");
 
-  return h("section", { className: "tfdv" },
+  return h("section", { className: "tfdv", "data-theme": theme === "system" ? undefined : theme },
     h("style", { dangerouslySetInnerHTML: { __html: viewerCss } }),
     h("h2", null, apply ? "Terraform apply" : "Terraform plan"),
     h("p", { className: "tfdv-meta" }, meta),
@@ -272,6 +274,16 @@ export function ViewerContent({ data, interactive = false }: ViewerContentProps)
       h("label", null, h("input", {
         type: "checkbox", checked: showUnchanged, onChange: (event) => setShowUnchanged(event.target.checked),
       }), "Show all attributes"),
+      h("label", null, "Theme", h("select", {
+        value: theme, onChange: (event) => {
+          const value = (event.target as HTMLSelectElement).value;
+          if (value === "system" || value === "light" || value === "dark") setTheme(value);
+        },
+        "aria-label": "Theme",
+      },
+      h("option", { value: "system" }, "System"),
+      h("option", { value: "light" }, "Light"),
+      h("option", { value: "dark" }, "Dark"))),
       h("button", { type: "button", onClick: () => setExpansion((e) => ({ epoch: e.epoch + 1, open: true })) }, "Expand all"),
       h("button", { type: "button", onClick: () => setExpansion((e) => ({ epoch: e.epoch + 1, open: false })) }, "Collapse all"),
       (selected.length > 0 || query) && h("button", {
@@ -301,13 +313,13 @@ export function ViewerContent({ data, interactive = false }: ViewerContentProps)
 // `apply` is the output of `terraform apply -json` or `terraform apply`; with
 // it, the viewer shows the result of the apply and uses `plan` for attributes.
 export type TerraformDiffViewerProps =
-  | { plan: string | Plan; apply?: undefined; interactive?: boolean }
-  | { apply: string; plan?: string | Plan; interactive?: boolean };
+  | { plan: string | Plan; apply?: undefined; interactive?: boolean; theme?: ViewerTheme }
+  | { apply: string; plan?: string | Plan; interactive?: boolean; theme?: ViewerTheme };
 
 export function TerraformDiffViewer(props: TerraformDiffViewerProps) {
-  const { interactive = true } = props;
+  const { interactive = true, theme } = props;
   const data = props.apply != null ? prepareApply(props.apply, { plan: props.plan }) : prepare(props.plan);
-  return h(ViewerContent, { data, interactive });
+  return h(ViewerContent, { data, interactive, theme });
 }
 
 export { prepare, prepareApply, preparePlan } from "./plan.ts";
