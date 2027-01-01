@@ -5,15 +5,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Terraform Diff Viewer — Demos</title>
   <style>
-    body { font: 1rem/1.6 system-ui, sans-serif; max-width: 52rem; margin: 3rem auto; padding: 0 1.25rem; color: #24292f; }
-    li { margin: .8rem 0; }
+    body { font: 1rem/1.6 system-ui, sans-serif; max-width: 80rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; color: #24292f; }
+    ul[aria-labelledby=samples] li { margin: .8rem 0; }
+    #form label { display: block; font-weight: 600; margin-top: 1rem; }
+    textarea { box-sizing: border-box; display: block; width: 100%; min-height: 12rem; font: .9rem/1.4 monospace; }
+    input[type=file] { display: block; margin: .4rem 0; max-width: 100%; }
+    #submit { font: inherit; margin-top: 1rem; padding: .4rem 1rem; cursor: pointer; }
+    #error { color: #b42318; white-space: pre-wrap; }
+    #viewer { margin-top: 2rem; }
+    @media (prefers-color-scheme: dark) {
+      body { background: #0d1117; color: #e6edf3; }
+      a { color: #79c0ff; }
+      textarea { background: #161b22; color: #e6edf3; }
+      #error { color: #ffaba8; }
+    }
   </style>
+  <script src="./playground.js" defer></script>
 </head>
 <body>
   <main>
     <h1>Terraform Diff Viewer</h1>
-    <p>サンプルプランから生成した各種デモです。ソースコードと使い方は <a href="https://github.com/7474/terraform-diff-viewer">GitHubのリポジトリ</a> を参照してください。パッケージは <a href="https://www.npmjs.com/package/terraform-diff-viewer">npm</a> で公開しています（<code>npx terraform-diff-viewer</code>）。</p>
-    <ul>
+    <p>Terraformの差分をブラウザーで確認できます。ソースコードと使い方は <a href="https://github.com/7474/terraform-diff-viewer">GitHubのリポジトリ</a> を参照してください。パッケージは <a href="https://www.npmjs.com/package/terraform-diff-viewer">npm</a> で公開しています（<code>npx terraform-diff-viewer</code>）。</p>
+    <h2>自分のplan・apply結果を表示する</h2>
+    <p>planのJSON・テキスト、またはapplyのJSONログ・テキストを貼り付けるか、ファイルを選択してください。データはブラウザー内で処理され、送信されません。</p>
+    <p>Terraformが機密とマークしない値はそのまま表示されます。画面や入力データの取り扱いに注意してください。</p>
+    <form id="form">
+      <label for="input">planまたはapplyの出力</label>
+      <input id="input-file" type="file" aria-label="planまたはapplyのファイルを選択">
+      <textarea id="input" required spellcheck="false"></textarea>
+      <details>
+        <summary>applyに対応するプランを指定（任意）</summary>
+        <p>applyログだけでは属性の差分を表示できない場合があります。適用したプランのJSONまたはテキストを指定してください。</p>
+        <label for="plan">適用したプラン</label>
+        <input id="plan-file" type="file" aria-label="適用したプランのファイルを選択">
+        <textarea id="plan" spellcheck="false"></textarea>
+      </details>
+      <button id="submit" type="submit">HTMLで表示</button>
+      <p id="error" role="alert"></p>
+    </form>
+    <div id="viewer"></div>
+    <h2 id="samples">サンプル</h2>
+    <ul aria-labelledby="samples">
       <li><a href="./interactive.html">単一HTML（検索・操作フィルタ付き）</a></li>
       <li><a href="./markdown.html">Markdown: diffコードブロック版（GitHubでの表示）</a>（<a href="./plan.md">Markdown</a>）</li>
       <li><a href="./markdown-html.html">Markdown: HTMLの表版（GitHubでの表示）</a>（<a href="./plan-html.md">Markdown</a>）</li>
