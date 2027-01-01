@@ -238,6 +238,8 @@ export interface PrepareOptions {
   plan?: string | Plan;
 }
 
+export type ViewerTheme = "system" | "light" | "dark";
+
 export interface LineOptions {
   showUnchanged?: boolean;
 }

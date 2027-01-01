@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Terraform plan — React component</title>
-<style>body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5rem 1rem 3rem}@media (prefers-color-scheme:dark){body{background:#0d1117}}</style></head>
+<style>:root{color-scheme:light dark}body{margin:0}main{max-width:80rem;margin:0 auto;padding:1.5rem 1rem 3rem}</style></head>
 <body><main><section class="tfdv"><style>
 .tfdv{--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--bg:#fff;--panel:#f6f8fa;
+--syntax-str:#0a3069;--syntax-num:#0550ae;--syntax-kw:#8250df;
 --create:#1a7f37;--create-bg:#dafbe1;--create-hl:#aceebb;
 --delete:#cf222e;--delete-bg:#ffebe9;--delete-hl:#ffcecb;
 --update:#9a6700;--update-bg:#fff8c5;
@@ -12,12 +13,24 @@
 --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
 color:var(--fg);background:var(--bg);font:14px/1.5 system-ui,-apple-system,"Segoe UI","Noto Sans","Hiragino Sans",sans-serif}
 @media (prefers-color-scheme:dark){.tfdv{--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;--bg:#0d1117;--panel:#151b23;
+--syntax-str:#a5d6ff;--syntax-num:#79c0ff;--syntax-kw:#d2a8ff;
 --create:#3fb950;--create-bg:rgba(46,160,67,.15);--create-hl:rgba(46,160,67,.4);
 --delete:#f85149;--delete-bg:rgba(248,81,73,.15);--delete-hl:rgba(248,81,73,.4);
 --update:#d29922;--update-bg:rgba(187,128,9,.15);
 --replace:#ab7df8;--replace-bg:rgba(171,125,248,.15);
 --import:#4493f8;--import-bg:rgba(56,139,253,.15);
 --neutral:#9198a1;--neutral-bg:rgba(110,118,129,.2)}}
+.tfdv[data-theme=light]{--fg:#1f2328;--muted:#59636e;--border:#d1d9e0;--bg:#fff;--panel:#f6f8fa;
+--syntax-str:#0a3069;--syntax-num:#0550ae;--syntax-kw:#8250df;
+--create:#1a7f37;--create-bg:#dafbe1;--create-hl:#aceebb;--delete:#cf222e;--delete-bg:#ffebe9;--delete-hl:#ffcecb;
+--update:#9a6700;--update-bg:#fff8c5;--replace:#8250df;--replace-bg:#fbefff;--import:#0969da;--import-bg:#ddf4ff;
+--neutral:#59636e;--neutral-bg:#eff2f5;color-scheme:light}
+.tfdv[data-theme=dark]{--fg:#e6edf3;--muted:#9198a1;--border:#3d444d;--bg:#0d1117;--panel:#151b23;
+--syntax-str:#a5d6ff;--syntax-num:#79c0ff;--syntax-kw:#d2a8ff;
+--create:#3fb950;--create-bg:rgba(46,160,67,.15);--create-hl:rgba(46,160,67,.4);
+--delete:#f85149;--delete-bg:rgba(248,81,73,.15);--delete-hl:rgba(248,81,73,.4);
+--update:#d29922;--update-bg:rgba(187,128,9,.15);--replace:#ab7df8;--replace-bg:rgba(171,125,248,.15);
+--import:#4493f8;--import-bg:rgba(56,139,253,.15);--neutral:#9198a1;--neutral-bg:rgba(110,118,129,.2);color-scheme:dark}
 .tfdv *{box-sizing:border-box}
 .tfdv h2{font-size:1.5em;margin:0 0 .25em}
 .tfdv h3{font-size:1.15em;margin:1.75em 0 .5em}
@@ -71,9 +84,8 @@ button.tfdv-chip[aria-pressed=true]{outline:2px solid currentColor;outline-offse
 .tfdv-m-create{color:var(--create);font-weight:700}.tfdv-m-delete{color:var(--delete);font-weight:700}
 .tfdv-m-update{color:var(--update);font-weight:700}.tfdv-m-replace{color:var(--replace);font-weight:700}
 .tfdv-s-key,.tfdv-s-p{color:var(--fg)}
-.tfdv-s-str{color:#0a3069}.tfdv-s-num,.tfdv-s-bool{color:#0550ae}.tfdv-s-null{color:var(--muted)}
-.tfdv-s-kw,.tfdv-s-fn{color:#8250df}
-@media (prefers-color-scheme:dark){.tfdv-s-str{color:#a5d6ff}.tfdv-s-num,.tfdv-s-bool{color:#79c0ff}.tfdv-s-kw,.tfdv-s-fn{color:#d2a8ff}}
+.tfdv-s-str{color:var(--syntax-str)}.tfdv-s-num,.tfdv-s-bool{color:var(--syntax-num)}.tfdv-s-null{color:var(--muted)}
+.tfdv-s-kw,.tfdv-s-fn{color:var(--syntax-kw)}
 .tfdv-s-unk,.tfdv-s-sens{color:var(--muted);font-style:italic}
 .tfdv-s-cmt{color:var(--muted);font-style:italic}
 .tfdv-s-rep{color:var(--delete);font-weight:700}
